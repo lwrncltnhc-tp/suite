@@ -1523,7 +1523,7 @@
 #view-archived > div:nth-child(2) { gap: 6px !important; }
 #view-archived .archive-back-button { min-height: 28px !important; padding: 5px 8px !important; font-size: 10px !important; line-height: 1.1 !important; }
 #view-archived #archived-orders-search { min-height: 30px !important; padding-top: 5px !important; padding-bottom: 5px !important; font-size: 10px !important; border-radius: 9px !important; }
-#view-archived #archived-orders-list { display: flex !important; flex-direction: column !important; gap: 6px !important; }
+#view-archived #archived-orders-list { display: flex !important; flex-direction: column !important; gap: 3px !important; }
 #view-archived .archive-order-card {
   display: flex !important;
   flex-direction: row !important;
@@ -1531,7 +1531,7 @@
   justify-content: space-between !important;
   gap: 8px !important;
   min-width: 0 !important;
-  padding: 7px 9px !important;
+  padding: 3px 8px !important;
   border-radius: 10px !important;
   box-shadow: none !important;
 }
@@ -1593,8 +1593,8 @@
   body.mobile-mode #view-archived > div:nth-child(2) { gap: 5px !important; }
   body.mobile-mode #view-archived .archive-back-button { min-height: 26px !important; padding: 4px 7px !important; font-size: 9px !important; }
   body.mobile-mode #view-archived #archived-orders-search { min-height: 28px !important; padding-top: 4px !important; padding-bottom: 4px !important; font-size: 9px !important; }
-  body.mobile-mode #view-archived #archived-orders-list { gap: 5px !important; }
-  body.mobile-mode #view-archived .archive-order-card { gap: 6px !important; padding: 6px 7px !important; border-radius: 9px !important; }
+  body.mobile-mode #view-archived #archived-orders-list { gap: 3px !important; }
+  body.mobile-mode #view-archived .archive-order-card { gap: 6px !important; padding: 3px 7px !important; border-radius: 9px !important; }
   body.mobile-mode #view-archived .archive-order-card-main { gap: 6px !important; }
   body.mobile-mode #view-archived .archive-order-number { font-size: 8px !important; padding: 2px 5px !important; }
   body.mobile-mode #view-archived .archive-order-customer { font-size: 10px !important; }
@@ -1602,6 +1602,9 @@
   body.mobile-mode #view-archived .archive-icon-action { width: 22px !important; height: 22px !important; min-width: 22px !important; min-height: 22px !important; flex-basis: 22px !important; }
   body.mobile-mode #view-archived #archived-orders-list > div { padding: 11px !important; gap: 4px !important; }
 }
+
+/* Use one spacing mechanism for archive rows; do not stack Tailwind sibling margins with flex gap. */
+#view-archived #archived-orders-list > .archive-order-card { margin-block: 0 !important; flex-shrink: 0; }
 </style>
 
 <style id="inkahead-compact-2026-mobile-invoices-board-inventory-customers">
@@ -2947,7 +2950,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                             <input id="archived-orders-search" type="search" oninput="renderArchivedOrders()" placeholder="Search archived orders..." class="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-brand-500">
                         </div>
                     </div>
-                    <div id="archived-orders-list" class="space-y-2.5"></div>
+                    <div id="archived-orders-list"></div>
                 </section>
 
                 <!-- 3. QUOTE CALCULATOR VIEW -->
@@ -3927,7 +3930,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                     }
                     return sum + (inv ? Number(inv.cost || 0) * Number(m.qty || 1) : 0);
                 }, 0);
-                prod.cost = stockCost + productOtherMaterialsCost(prod);
+                prod.cost = stockCost + productOtherMaterialsCost(prod) + productEstimatedInkCostPerUnit(prod);
             });
         }
 
@@ -5062,7 +5065,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                                     <span class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[9px] font-extrabold uppercase tracking-wider">Out of Stock</span>
                                     <span class="text-[10px] font-semibold text-rose-700">${item.category}</span>
                                 </div>
-                                <h4 class="font-bold text-slate-900 mt-1 truncate">${item.name}</h4>
+                                <h4 class="font-bold text-slate-900 mt-1 truncate">${safeDisplay(item.name)}</h4>
                                 <p class="text-[11px] font-bold text-rose-600">Current: ${materialAmountLabel(item.stock)} ${safeDisplay(item.unit)} (Min: ${materialAmountLabel(item.minStock ?? 5)}) · Buy ${inventoryRestockSuggestion(item).purchaseQty} ${safeDisplay(materialPackSize(item)?materialPurchaseUnitLabel(item,inventoryRestockSuggestion(item).purchaseQty).toLowerCase():item.unit||'units')}</p>
                             </div>
                             <button onclick="openRestockModal('${item.id}')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-[11px] shrink-0 shadow-sm">
@@ -5078,7 +5081,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                                     <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-extrabold uppercase tracking-wider">Low Stock</span>
                                     <span class="text-[10px] font-semibold text-amber-700">${item.category}</span>
                                 </div>
-                                <h4 class="font-bold text-slate-900 mt-1 truncate">${item.name}</h4>
+                                <h4 class="font-bold text-slate-900 mt-1 truncate">${safeDisplay(item.name)}</h4>
                                 <p class="text-[11px] font-bold text-amber-700">Remaining: ${materialAmountLabel(item.stock)} ${safeDisplay(item.unit)} (Min: ${materialAmountLabel(item.minStock ?? 5)}) · Buy ${inventoryRestockSuggestion(item).purchaseQty} ${safeDisplay(materialPackSize(item)?materialPurchaseUnitLabel(item,inventoryRestockSuggestion(item).purchaseQty).toLowerCase():item.unit||'units')}</p>
                             </div>
                             <button onclick="openRestockModal('${item.id}')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-[11px] shrink-0 shadow-sm">
@@ -7768,9 +7771,9 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                         <div class="inventory-entry-main min-w-0">
                             <div class="inventory-meta flex items-center gap-2">
                                 ${badge}
-                                <span class="inventory-category-label text-[10px] font-bold uppercase text-slate-400">${item.category || 'Uncategorized'}</span>
+                                <span class="inventory-category-label text-[10px] font-bold uppercase text-slate-400">${safeDisplay(item.category || 'Uncategorized')}</span>
                             </div>
-                            <h4 class="font-bold text-slate-900 text-sm mt-0.5 truncate">${item.name}</h4>
+                            <h4 class="font-bold text-slate-900 text-sm mt-0.5 truncate">${safeDisplay(item.name)}</h4>
                             <p class="inventory-stockline text-[11px] text-slate-500">
                                 <span class="inventory-stock-quantity">Stock: <strong class="text-slate-900">${safeDisplay(materialPackStockText(item))}</strong>${materialPackSize(item) ? ` <span class="inventory-stock-dot" aria-hidden="true">·</span> <strong class="inventory-total-units text-slate-900">${materialAmountLabel(item.stock)} ${safeDisplay(String(item.unit || 'sheets').toLowerCase())} total</strong>` : ''}${inventoryRestockSuggestion(item).purchaseQty ? `<span class="text-amber-700 font-bold"> · Buy ${inventoryRestockSuggestion(item).purchaseQty} ${safeDisplay(materialPackSize(item)?materialPurchaseUnitLabel(item,inventoryRestockSuggestion(item).purchaseQty).toLowerCase():item.unit)}</span>` : ''}</span>
                                 <span class="inventory-stock-pricing">${materialUsageCostText(item.cost)}/${safeDisplay(materialCostPerUnitLabel(item.unit))}${materialPackSize(item) ? ` <span class="inventory-stock-dot" aria-hidden="true">·</span> ${materialUsageCostText(materialPurchaseCost(item))}/${safeDisplay(materialPurchaseUnit(item).toLowerCase())}` : ''}</span>
@@ -7810,26 +7813,26 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                 <form onsubmit="handleSaveInventory(event)" class="space-y-3 text-xs">
                     <div>
                         <label class="block font-bold uppercase text-slate-600 mb-1">Material Name</label>
-                        <input type="text" id="inv-name" required value="${existing ? (existing.name || '').replace(/"/g, '&quot;') : ''}" class="w-full px-3 py-2 border rounded-xl outline-none" placeholder="e.g. Sublimation Paper A4">
+                        <input type="text" id="inv-name" required value="${existing ? safeDisplay(existing.name) : ''}" class="w-full px-3 py-2 border rounded-xl outline-none" placeholder="e.g. Sublimation Paper A4">
                     </div>
                     <div class="two-col-grid">
                         <div class="live-search-wrap relative">
                             <label class="block font-bold uppercase text-slate-600 mb-1">Category</label>
-                            <input type="text" id="inv-cat" autocomplete="off" value="${defaultCat.replace(/"/g, '&quot;')}" class="w-full px-3 py-2 border rounded-xl outline-none focus:border-brand-500" placeholder="e.g. Vinyl, Paper, Blanks">
+                            <input type="text" id="inv-cat" autocomplete="off" value="${safeDisplay(defaultCat)}" class="w-full px-3 py-2 border rounded-xl outline-none focus:border-brand-500" placeholder="e.g. Vinyl, Paper, Blanks">
                         </div>
                         <div>
                             <label class="block font-bold uppercase text-slate-600 mb-1">Usage Unit</label>
-                            <input type="text" id="inv-unit" value="${existing ? (existing.unit || '').replace(/"/g, '&quot;') : ''}" oninput="updateInventoryPackPreview()" class="w-full px-3 py-2 border rounded-xl outline-none" placeholder="e.g. Sheets, Pieces, Meters">
+                            <input type="text" id="inv-unit" value="${existing ? safeDisplay(existing.unit) : ''}" oninput="updateInventoryPackPreview()" class="w-full px-3 py-2 border rounded-xl outline-none" placeholder="e.g. Sheets, Pieces, Meters">
                         </div>
                     </div>
                     <div class="two-col-grid">
                         <div id="inv-standard-stock-wrap">
                             <label class="block font-bold uppercase text-slate-600 mb-1">${existing ? 'Current Stock' : 'Initial Stock'}</label>
-                            <input type="number" id="inv-stock" value="${existing ? Number(existing.stock) : 10}" required class="w-full px-3 py-2 border rounded-xl outline-none font-bold">
+                            <input type="number" id="inv-stock" step="any" value="${existing ? Number(existing.stock) : 10}" required class="w-full px-3 py-2 border rounded-xl outline-none font-bold">
                         </div>
                         <div>
                             <label class="block font-bold uppercase text-slate-600 mb-1">Low Stock Alert Level</label>
-                            <input type="number" id="inv-min" value="${existing ? Number(existing.minStock ?? 5) : 5}" required class="w-full px-3 py-2 border rounded-xl outline-none">
+                            <input type="number" id="inv-min" step="any" value="${existing ? Number(existing.minStock ?? 5) : 5}" required class="w-full px-3 py-2 border rounded-xl outline-none">
                         </div>
                     </div>
                     <div>
@@ -7839,7 +7842,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                     </div>
                     <div id="inv-standard-cost-wrap">
                         <label class="block font-bold uppercase text-slate-600 mb-1">Cost Per Unit (₱)</label>
-                        <input type="number" step="0.0001" min="0" id="inv-cost" value="${existing ? materialEditableUsageCostInput(existing.cost) : '0.00'}" required class="w-full px-3 py-2 border rounded-xl outline-none font-bold">
+                        <input type="number" step="any" min="0" id="inv-cost" value="${existing ? materialEditableUsageCostInput(existing.cost) : '0.00'}" required class="w-full px-3 py-2 border rounded-xl outline-none font-bold">
                         <span class="text-[10px] text-slate-400 block mt-1">Used to calculate order material costs and Product Library estimates.</span>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 space-y-2">
@@ -7878,12 +7881,13 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                                 </div>
                                 <div>
                                     <label class="block font-bold text-[10px] text-slate-600 mb-1">Loose ${safeDisplay(existing?.unit && !/^packs?$/i.test(existing.unit) ? existing.unit : 'sheets')} in stock</label>
-                                    <input type="number" id="inv-loose-count" min="0" step="any" value="${existing && materialPackSize(existing) ? materialAmountLabel(materialPackBreakdown(existing).loose) : 0}" oninput="updateInventoryPackPreview()" class="w-full px-2.5 py-1.5 border rounded-lg font-bold">
+                                    <input type="number" id="inv-loose-count" min="0" step="any" value="${existing && materialPackSize(existing) ? materialPackBreakdown(existing).loose : 0}" oninput="updateInventoryPackPreview()" class="w-full px-2.5 py-1.5 border rounded-lg font-bold">
                                 </div>
                             </div>
                             <p id="inv-pack-preview" class="text-[10px] text-slate-600 font-semibold"></p>
                         </div>
                     </div>
+                    <p id="inv-save-error" role="alert" class="hidden text-rose-700 text-[11px] font-semibold"></p>
                     <div class="flex justify-end gap-2 pt-2 border-t">
                         <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 rounded-xl font-semibold">Cancel</button>
                         <button type="submit" class="px-4 py-2 bg-brand-500 text-white font-bold rounded-xl">${existing ? 'Save Changes' : 'Add Material'}</button>
@@ -7898,6 +7902,15 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             );
             document.getElementById('modal-backdrop').classList.remove('hidden');
             updateInventoryPackFields('init');
+            const form = document.getElementById('inv-name').form;
+            const fieldIds = ['inv-stock','inv-min','inv-target','inv-cost','inv-pack-enabled','inv-purchase-unit','inv-pack-size','inv-pack-cost','inv-pack-count','inv-loose-count'];
+            form.inventoryInitial = Object.fromEntries(fieldIds.map(id=>{const el=document.getElementById(id);return [id,el.type==='checkbox'?el.checked:el.value];}));
+            form.addEventListener('invalid', event=>{
+                const field=event.target;
+                const label=field.parentElement?.querySelector('label')?.textContent?.trim() || field.id;
+                const error=document.getElementById('inv-save-error');
+                if(error){error.textContent=label+': '+field.validationMessage;error.classList.remove('hidden');}
+            },true);
         }
 
         function updateInventoryPurchaseUnitLabels() {
@@ -7921,6 +7934,10 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             if (standardCost) standardCost.classList.toggle('hidden', enabled);
             if (conversionWrap) conversionWrap.classList.toggle('hidden', !(enabled && existing && !alreadyTracked));
             if (conversion) conversion.required = !!(enabled && existing && !alreadyTracked);
+            // Hidden fields must not block native form submission.
+            ['inv-stock','inv-cost'].forEach(id=>{document.getElementById(id).disabled=enabled;});
+            ['inv-purchase-unit','inv-pack-size','inv-pack-cost','inv-pack-count','inv-loose-count'].forEach(id=>{document.getElementById(id).disabled=!enabled;});
+            if(conversion) conversion.disabled=!conversion.required;
             const unit = document.getElementById('inv-unit');
             if (enabled && unit && (!unit.value.trim() || materialIsPurchaseUnit({purchaseUnit: document.getElementById('inv-purchase-unit')?.value}, unit.value))) unit.value = 'Sheets';
             const sizeEl = document.getElementById('inv-pack-size');
@@ -7971,6 +7988,10 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             const category = document.getElementById('inv-cat').value.trim();
             const packEnabled = !!document.getElementById('inv-pack-enabled')?.checked;
             const existingBefore = editingInventoryId ? appState.inventory.find(i=>i.id===editingInventoryId) : null;
+            if(editingInventoryId && !existingBefore){alert('This material is no longer available. Close and reopen the editor.');return;}
+            if(!name){alert('Enter a material name.');return;}
+            const initial=e.target.inventoryInitial || {};
+            const unchanged=(...ids)=>ids.every(id=>{const el=document.getElementById(id);return initial[id]===(el.type==='checkbox'?el.checked:el.value);});
             const previousPackSize = materialPackSize(existingBefore);
             const packSize = packEnabled ? Number(document.getElementById('inv-pack-size').value) : 0;
             const purchaseUnit = packEnabled ? (document.getElementById('inv-purchase-unit')?.value || '').trim() : '';
@@ -7991,16 +8012,18 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             if (packEnabled && (!Number.isSafeInteger(packCount) || packCount < 0 || !Number.isFinite(looseCount) || looseCount < 0 || looseCount >= packSize)) {
                 alert(`Enter a whole number of full ${materialPurchaseUnitPlural({purchaseUnit}).toLowerCase()}, with loose ${unit} between 0 and ${packSize-1}.`); return;
             }
-            const stock = packEnabled ? Number((packCount*packSize + looseCount).toFixed(5)) : (Number(document.getElementById('inv-stock').value) || 0);
+            const stockUnchanged = existingBefore && unchanged('inv-pack-enabled', ...(packEnabled?['inv-pack-size','inv-pack-count','inv-loose-count']:['inv-stock']));
+            const stock = stockUnchanged ? Number(existingBefore.stock) : packEnabled ? Number((packCount*packSize + looseCount).toFixed(5)) : (Number(document.getElementById('inv-stock').value) || 0);
             const minStock = Number(document.getElementById('inv-min').value) || 0;
             const targetRaw = document.getElementById('inv-target')?.value.trim() || '';
             const targetStock = targetRaw === '' ? null : Number(targetRaw);
-            if (targetStock !== null && (!Number.isFinite(targetStock) || targetStock < 0 || targetStock < minStock)) {
+            if (targetStock !== null && (!Number.isFinite(targetStock) || targetStock < 0 || (targetStock < minStock && !(existingBefore && unchanged('inv-target','inv-min'))))) {
                 alert('Desired stock target must be at least the low stock alert level, or leave it blank for automatic planning.'); return;
             }
             const packCost = Number(document.getElementById('inv-pack-cost')?.value || 0);
-            const cost = packEnabled ? (packCost/packSize) : (Number(document.getElementById('inv-cost').value) || 0);
-            if (![stock,minStock,cost].every(Number.isFinite) || (packEnabled && (stock<0 || minStock<0 || cost<0))) {
+            const costUnchanged = existingBefore && unchanged('inv-pack-enabled', ...(packEnabled?['inv-pack-size','inv-pack-cost']:['inv-cost']));
+            const cost = costUnchanged ? Number(existingBefore.cost) : packEnabled ? (packCost/packSize) : (Number(document.getElementById('inv-cost').value) || 0);
+            if (![stock,minStock,cost].every(Number.isFinite) || (packEnabled && (stock<0 && !stockUnchanged || minStock<0 || cost<0))) {
                 alert('Please enter valid, non-negative stock quantities and costs.'); return;
             }
             const isConvertingPackStock = !!(packEnabled && existingBefore && !previousPackSize && conversion === 'packs');
@@ -8014,6 +8037,8 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                     const prevStock = Number(existing.stock || 0);
                     const previousName = existing.name;
                     const previousUnit = existing.unit;
+                    // Resolve legacy name-only links before changing the name.
+                    normalizeRelationshipIds();
                     existing.name = name;
                     existing.category = category;
                     existing.unit = unit;
@@ -8035,8 +8060,8 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                             if (m.invId === existing.id || (!m.invId && normalizeLinkText(m.name) === normalizeLinkText(previousName))) m.qty = Number((Number(m.qty||0)*packSize).toFixed(5));
                         }));
                     }
-                    if (normalizeLinkText(previousName) !== normalizeLinkText(name)) refreshInventoryReferenceNames(existing);
-                    syncProductCostsWithInventory();
+                    if (previousName !== name) refreshInventoryReferenceNames(existing);
+                    if(prevCost!==cost || wasCountedAsPacks) syncProductCostsWithInventory();
                     if (isConvertingPackStock && stock!==prevStock) recordInventoryMovement(existing,'Purchase Unit Conversion',null,null,stock,{note:`Converted existing stock from ${prevStock} ${materialPurchaseUnitPlural(existing).toLowerCase()} to ${stock} ${unit}. This is not a purchase.`});
                     else if(stock!==prevStock) recordInventoryMovement(existing,'Manual Adjustment',stock-prevStock,prevStock,stock,{note:`Material edited${previousUnit!==unit?' • unit changed from '+previousUnit+' to '+unit:''}`});
                     if(prevCost!==cost) recordInventoryMovement(existing,'Unit Cost Changed',0,stock,stock,{oldCost:prevCost,newCost:cost,note:'Material unit cost updated'});
@@ -8060,8 +8085,16 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                 recordInventoryMovement(item,'Initial Stock',stock,0,stock,{note:'New material added'});
                 logActivity('Inventory', 'Added New Material', `${item.name} — Initial Stock: ${item.stock} ${item.unit} @ ₱${groupThousands(item.cost.toFixed(2))}`);
             }
-            saveState();
+            // Persist and queue cloud writes before refreshing unrelated views.
+            normalizeRelationshipIds();
+            window.persistInkaOffline(appState);
+            if(typeof window.syncStateToFirestore==='function') window.syncStateToFirestore();
             closeModal();
+            try { renderAll(); } catch(err) {
+                console.error('Inventory saved; view refresh failed:',err);
+                try { renderInventory(); } catch(refreshError) { console.error(refreshError); }
+                window.showInkaSyncWarning?.('Material update queued, but a view could not refresh. Check Cloud Sync before closing.');
+            }
             if (addSavedMaterialToCalculator && newlyCreatedInventoryItem) {
                 calcMaterials.push({ invId: newlyCreatedInventoryItem.id, name: newlyCreatedInventoryItem.name, qty: 1 });
                 renderCalculator();
