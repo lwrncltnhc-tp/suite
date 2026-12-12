@@ -2331,6 +2331,28 @@ body.desktop-mode #mobile-bottom-nav { display:none !important; }
 #today-focus-panel .focus-item .focus-title { font-weight:800;font-size:11px;color:#0f172a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 #today-focus-panel .focus-item .focus-description { color:#64748b;display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px; }
 #today-focus-panel .focus-item .focus-chevron {color:#94a3b8;font-size:10px;}
+/* Shared visual categories for dashboard tasks and their focused detail lists. */
+.focus-tone[data-focus-type="overdue"] { --focus-bg:#fff1f2; --focus-border:#fecdd3; --focus-ink:#be123c; --focus-icon-bg:#ffe4e6; }
+.focus-tone[data-focus-type="today"] { --focus-bg:#fffbeb; --focus-border:#fde68a; --focus-ink:#b45309; --focus-icon-bg:#fef3c7; }
+.focus-tone[data-focus-type="stock"] { --focus-bg:#eff6ff; --focus-border:#bfdbfe; --focus-ink:#1d4ed8; --focus-icon-bg:#dbeafe; }
+.focus-tone[data-focus-type="balance"] { --focus-bg:#f5f3ff; --focus-border:#ddd6fe; --focus-ink:#6d28d9; --focus-icon-bg:#ede9fe; }
+#today-focus-panel .focus-tone, #modal-content .focus-tone { background:#fff; border-color:#e2e8f0; }
+#today-focus-panel .focus-tone .focus-icon, #modal-content .focus-tone .focus-icon { background:transparent; color:var(--focus-ink); }
+#today-focus-panel .focus-tone .focus-title { color:#0f172a; }
+#today-focus-panel .focus-tone .focus-value { color:#0f172a; }
+#today-focus-panel .focus-tone .focus-label { color:#64748b; }
+#today-focus-panel .focus-label i { color:var(--focus-ink); }
+#today-focus-panel .focus-tone .focus-description { color:#475569; }
+#today-focus-panel .focus-tone:hover, #modal-content .focus-tone:hover { border-color:#cbd5e1; background:#f8fafc; }
+#modal-content .focus-detail-list { display:grid; gap:6px; }
+#modal-content .focus-detail-row { display:flex; align-items:center; gap:9px; min-width:0; width:100%; padding:9px; border:1px solid #e2e8f0; border-radius:10px; text-align:left; }
+#modal-content .focus-detail-row .focus-icon { flex:0 0 29px; height:29px; display:grid; place-items:center; border-radius:8px; font-size:12px; }
+#modal-content .focus-detail-row .focus-copy { flex:1; min-width:0; overflow-wrap:anywhere; }
+#modal-content .focus-detail-row .focus-title { display:block; color:#0f172a; font-size:12px; font-weight:800; }
+#modal-content .focus-detail-row .focus-description { display:block; color:#475569; font-size:11px; margin-top:2px; }
+#modal-content .focus-detail-row .focus-chevron { color:#94a3b8; font-size:10px; flex-shrink:0; }
+#modal-content .focus-detail-row:focus-visible { outline:2px solid var(--focus-ink); outline-offset:2px; }
+
 #activity-date-filter { min-width:92px; max-width:118px; }
 #activity-clear-filters, #activity-expand-all { white-space:nowrap; }
 @media(max-width:374px){#activity-date-filter{min-width:86px;max-width:92px;} #activity-clear-filters,#activity-expand-all{padding-inline:5px;font-size:9px;} #activity-result-count{font-size:9px;}}
@@ -2551,10 +2573,63 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
     #view-dashboard .dashboard-finance-tile { background:var(--fund-bg); border-color:var(--fund-border); }
     #view-dashboard .dashboard-finance-tile > span,
     #view-dashboard .dashboard-finance-tile > p { color:var(--fund-ink); }
-    #view-dashboard .dashboard-finance-tile > p { font-variant-numeric:tabular-nums; }
+    #view-dashboard .dashboard-finance-tile > span[id^="dash-"] { font-variant-numeric:tabular-nums; }
+    #view-dashboard button.dashboard-finance-tile { text-align:left; min-width:0; width:100%; cursor:pointer; }
+    #view-dashboard button.dashboard-finance-tile:hover { filter:brightness(.985); }
+    #view-dashboard button.dashboard-finance-tile:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    #modal-content .dash-finance-detail-row { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; text-align:left; border:1px solid #e2e8f0; border-radius:10px; padding:9px; background:#fff; }
+    #modal-content button.dash-finance-detail-row:hover { background:#f8fafc; }
+    #modal-content .dash-finance-detail-row:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
     #view-dashboard .dashboard-finance-amount { color:var(--fund-ink); font-variant-numeric:tabular-nums; }
     #view-dashboard .dashboard-profit-badge { background:var(--fund-bg); color:var(--fund-ink); }
 </style>
+
+<style id="inkahead-mobile-five-tab-navigation">
+/* Scoped to the existing mobile shell; desktop layout and business logic are untouched. */
+body.mobile-mode #mobile-bottom-nav.studio-bottom-nav {
+  position:relative; grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:0; padding-inline:4px; overflow:visible;
+}
+body.mobile-mode #mobile-bottom-nav .studio-bottom-tab {
+  background:transparent; border-color:transparent; max-width:none;
+  min-height:52px; gap:3px; padding:3px 0;
+}
+body.mobile-mode #mobile-bottom-nav .studio-bottom-tab > i {
+  display:flex; align-items:center; justify-content:center;
+  width:40px; height:28px; border-radius:999px; font-size:17px;
+}
+body.mobile-mode #mobile-bottom-nav .studio-bottom-tab.is-active {color:#1d4ed8;}
+body.mobile-mode #mobile-bottom-nav .studio-bottom-tab.is-active > i {background:#eff6ff;color:#2563eb;}
+body.mobile-mode #mobile-bottom-nav .studio-bottom-tab > span:not(.studio-count-badge) {font-size:10px;letter-spacing:-.025em;}
+body.mobile-mode #main-scroll {padding-bottom:86px !important;scroll-padding-bottom:86px;}
+#mobile-floating-add {display:none;}
+body.mobile-mode #mobile-floating-add {
+  display:flex; position:absolute; right:max(14px,env(safe-area-inset-right,0px));
+  bottom:calc(100% + 12px); flex-direction:column; align-items:flex-end; gap:9px; z-index:2;
+}
+body.mobile-mode #mobile-quick-add-btn {
+  display:flex; align-items:center; justify-content:center; flex:none;
+  width:50px; height:50px; min-width:50px; min-height:50px; padding:0;
+  border:0; border-radius:50% !important; color:white; cursor:pointer;
+  box-shadow:0 5px 14px rgba(37,99,235,.27); font-size:21px;
+}
+body.mobile-mode #mobile-quick-add-btn:active {transform:scale(.96);}
+#mobile-quick-add-menu[hidden] {display:none !important;}
+body.mobile-mode #mobile-quick-add-menu {
+  display:flex;flex-direction:column;gap:4px;padding:7px;
+  background:white;border:1px solid #e2e8f0;border-radius:14px;
+  box-shadow:0 8px 25px rgba(15,23,42,.14);
+  width:210px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 185px - env(safe-area-inset-bottom,0px));overflow-y:auto;
+}
+#mobile-quick-add-menu button {display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:42px;padding:5px 8px;border:0;border-radius:9px;background:white;color:#334155;font-size:12px;font-weight:700;cursor:pointer;}
+#mobile-quick-add-menu button:hover,#mobile-quick-add-menu button:focus-visible {background:#eff6ff;}
+#mobile-quick-add-menu button i {display:flex;align-items:center;justify-content:center;width:29px;height:29px;flex:none;border-radius:50%;background:#eff6ff;color:#2563eb;}
+body.mobile-mode #app-wrapper:has(#modal-backdrop:not(.hidden)) #mobile-floating-add,
+body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {display:none !important;}
+@media(max-width:359px){body.mobile-mode #mobile-bottom-nav .studio-bottom-tab > span:not(.studio-count-badge){font-size:9px;}}
+@media print {#mobile-floating-add {display:none !important;}}
+</style>
+
 </head>
 <body class="mobile-mode">
 
@@ -2637,7 +2712,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             <span class="studio-nav-label">Quote Calculator</span>
         </span>
     </button>
-    <button type="button" onclick="switchView('products')" id="nav-products" class="studio-nav-item " aria-label="Product Library">
+    <button type="button" onclick="switchView('products')" id="nav-products" class="studio-nav-item mobile-drawer-hide" aria-label="Product Library">
         <span class="studio-nav-leading">
             <span class="studio-nav-icon" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
             <span class="studio-nav-label">Product Library</span>
@@ -2755,30 +2830,30 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                 <!-- 1. DASHBOARD VIEW -->
                 <section id="view-dashboard" class="space-y-4">
                     <div class="kpi-grid">
-                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="green">
+                        <button type="button" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="green" onclick="openDashboardFinanceDetails('revenue')" aria-haspopup="dialog" title="View financial details">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Collected Revenue</span>
-                            <p id="dash-revenue" class="text-lg font-extrabold text-slate-900 mt-0.5">₱0.00</p>
+                            <span id="dash-revenue" class="block text-lg font-extrabold text-slate-900 mt-0.5">₱0.00</span>
                             <span class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-1">
                                 <i class="fa-solid fa-circle-check"></i> Collected Cash
                             </span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="red">
+                        </button>
+                        <button type="button" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="red" onclick="openDashboardFinanceDetails('expenses')" aria-haspopup="dialog" title="View financial details">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Expenses</span>
-                            <p id="dash-expenses" class="text-lg font-extrabold text-slate-900 mt-0.5">₱0.00</p>
+                            <span id="dash-expenses" class="block text-lg font-extrabold text-slate-900 mt-0.5">₱0.00</span>
                             <span class="text-[10px] text-slate-400 font-medium block mt-1">COGS + OpEx</span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="teal">
+                        </button>
+                        <button type="button" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="teal" onclick="openDashboardFinanceDetails('profit')" aria-haspopup="dialog" title="View financial details">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Net Profit</span>
-                            <p id="dash-profit" class="text-lg font-extrabold text-emerald-600 mt-0.5">₱0.00</p>
+                            <span id="dash-profit" class="block text-lg font-extrabold text-emerald-600 mt-0.5">₱0.00</span>
                             <span id="dash-margin" class="text-[10px] text-emerald-600 font-bold block mt-1">0.0% Margin</span>
-                        </div>
-                        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="amber">
+                        </button>
+                        <button type="button" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm dashboard-finance-tile" data-tone="amber" onclick="openDashboardFinanceDetails('receivables')" aria-haspopup="dialog" title="View financial details">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receivables</span>
-                            <p id="dash-receivables" class="text-lg font-extrabold text-amber-600 mt-0.5">₱0.00</p>
+                            <span id="dash-receivables" class="block text-lg font-extrabold text-amber-600 mt-0.5">₱0.00</span>
                             <span class="text-[10px] text-amber-600 font-semibold flex items-center gap-1 mt-1">
                                 <i class="fa-solid fa-clock"></i> Unpaid Bal
                             </span>
-                        </div>
+                        </button>
                     </div>
 
                     <!-- Today's Focus: derived from saved orders, inventory and customer records (no new schema). -->
@@ -2858,6 +2933,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                         </button>
                     </div>
 
+                    <div id="orders-expense-projection"></div>
                     <!-- Mobile order controls appear first; stage/category filters sit underneath. -->
                     <div id="orders-category-row" class="orders-category-row">
                         <div id="orders-toolbar" class="flex items-center justify-between gap-2 w-full min-w-0">
@@ -3436,18 +3512,19 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                 </section>
 
             </main>
-            <!-- Fixed 5-Button Mobile Bottom Navigation Bar (Dashboard, Orders, +, Inventory, Customers) -->
-            <nav id="mobile-bottom-nav" class="studio-bottom-nav shrink-0 z-20 select-none">
+            <!-- Five equal mobile tabs with floating contextual Quick Add -->
+            <nav id="mobile-bottom-nav" class="studio-bottom-nav shrink-0 z-20 select-none" aria-label="Mobile navigation">
                 <button onclick="switchView('dashboard')" id="bnav-dashboard" class="studio-bottom-tab">
                     <i class="fa-solid fa-chart-pie text-sm"></i>
-                    <span class="text-[10px] font-bold mt-0.5">Dashboard</span>
+                    <span class="text-[10px] font-bold mt-0.5">Home</span>
                 </button>
                 <button onclick="switchView('orders')" id="bnav-orders" class="studio-bottom-tab">
                     <i class="fa-solid fa-list-check text-sm"></i>
                     <span class="text-[10px] font-bold mt-0.5">Orders</span>
                 </button>
-                <button id="mobile-quick-add-btn" onclick="openContextAddMenu()" class="w-11 h-11 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-500/30 active:scale-95 transition-transform" title="Quick Add" aria-label="Quick Add">
-                    <i class="fa-solid fa-plus text-base"></i>
+                <button type="button" onclick="switchView('products')" id="bnav-products" class="studio-bottom-tab" aria-label="Product Library">
+                    <i class="fa-solid fa-tags text-sm" aria-hidden="true"></i>
+                    <span class="text-[10px] font-bold mt-0.5">Products</span>
                 </button>
                 <button onclick="switchView('inventory')" id="bnav-inventory" class="studio-bottom-tab">
                     <i class="fa-solid fa-boxes-stacked text-sm"></i>
@@ -3459,6 +3536,12 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                     <span class="text-[10px] font-bold mt-0.5">Customers</span>
                     <span id="bnav-cust-badge" class="studio-count-badge studio-badge-amber hidden">0</span>
                 </button>
+                <div id="mobile-floating-add">
+                    <div id="mobile-quick-add-menu" hidden aria-label="Quick Add actions"></div>
+                    <button type="button" id="mobile-quick-add-btn" onclick="toggleMobileQuickAdd()" title="Quick Add" aria-label="Quick Add" aria-expanded="false" aria-controls="mobile-quick-add-menu">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                </div>
             </nav>
         </div>
 
@@ -4343,6 +4426,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
 
         // ================= MOBILE DRAWER & NAVIGATION =================
         function openMobileDrawer() {
+            closeMobileQuickAdd();
             const sb = document.getElementById('sidebar');
             const bd = document.getElementById('sidebar-backdrop');
             if (sb) sb.classList.add('drawer-open');
@@ -4466,6 +4550,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
         }
 
         function setLayout(mode, isManual = false) {
+            closeMobileQuickAdd();
             if (isManual) manualLayoutOverride = true;
             appState.layoutMode = mode === 'desktop' ? 'desktop' : 'mobile';
             document.body.classList.remove('mobile-mode', 'desktop-mode');
@@ -4494,6 +4579,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
         }
 
         function switchView(viewId) {
+            closeMobileQuickAdd();
             const views = ['dashboard', 'orders', 'archived', 'calculator', 'products', 'inventory', 'invoices', 'finance', 'funds', 'customers', 'resources', 'activity', 'trash', 'settings'];
             if (!views.includes(viewId)) viewId = 'dashboard';
             views.forEach(v => {
@@ -4574,6 +4660,82 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             updateBadges();
             window.persistInkaOffline(appState);
         }
+
+        // Mobile-only Quick Add; delegates to existing forms and inventory handlers.
+        function closeMobileQuickAdd() {
+            const menu = document.getElementById('mobile-quick-add-menu');
+            const btn = document.getElementById('mobile-quick-add-btn');
+            if (menu) menu.hidden = true;
+            if (btn) {
+                btn.setAttribute('aria-expanded', 'false');
+                btn.setAttribute('aria-label', 'Quick Add');
+                btn.querySelector('i').className = 'fa-solid fa-plus';
+            }
+        }
+        function mobileQuickAddActions(view) {
+            const all = [
+                ['order','New Order','fa-clipboard-list'],
+                ['product','New Product','fa-tags'],
+                ['material','New Material','fa-boxes-stacked'],
+                ['customer','New Customer','fa-user-plus'],
+                ['expense','Add Expense','fa-wallet'],
+                ['invoice','New Invoice','fa-file-invoice-dollar'],
+                ['guide','Add Guide','fa-book-open']
+            ];
+            return view === 'inventory' ? [all[2],['restock','Restock Material','fa-truck'],['adjust','Stock Adjustment','fa-sliders']] : all;
+        }
+        function toggleMobileQuickAdd() {
+            const menu = document.getElementById('mobile-quick-add-menu');
+            const btn = document.getElementById('mobile-quick-add-btn');
+            if (!menu || !btn) return;
+            if (!menu.hidden) { closeMobileQuickAdd(); return; }
+            const view = appState.currentView || 'dashboard';
+            // Dashboard uses the original Quick Add selection window; single-action
+            // screens retain their direct-add behavior and Inventory its compact menu.
+            if (['dashboard','orders','products','customers','invoices','finance','funds','resources'].includes(view)) {
+                closeMobileQuickAdd(); openContextAddMenu(); return;
+            }
+            menu.replaceChildren();
+            mobileQuickAddActions(view).forEach(([key,label,icon]) => {
+                const action = document.createElement('button');
+                action.type = 'button';
+                const glyph = document.createElement('i'); glyph.className = 'fa-solid ' + icon; glyph.setAttribute('aria-hidden','true');
+                const text = document.createElement('span'); text.textContent = label;
+                action.append(glyph,text);
+                action.onclick = () => {
+                    closeMobileQuickAdd();
+                    if (key === 'restock' || key === 'adjust') openMobileMaterialPicker(key);
+                    else runQuickAddAction(key);
+                };
+                menu.append(action);
+            });
+            menu.hidden = false;
+            btn.setAttribute('aria-expanded','true');
+            btn.setAttribute('aria-label','Close Quick Add');
+            btn.querySelector('i').className = 'fa-solid fa-xmark';
+        }
+        function openMobileMaterialPicker(action) {
+            const items = [...(appState.inventory || [])].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}));
+            const title = action === 'restock' ? 'Restock Material' : 'Stock Adjustment';
+            studioOpenModal(title, items.length ? '<form id="mobile-material-picker-form" class="space-y-3 text-xs"><label class="block font-bold">Select material<select id="mobile-material-picker-select" required class="mt-1 w-full px-3 py-2 border rounded-xl bg-white"></select></label><div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-3 py-2 rounded-xl bg-slate-100 font-bold">Cancel</button><button type="submit" class="px-3 py-2 rounded-xl bg-brand-500 text-white font-bold">Continue</button></div></form>' : '<p class="text-sm text-slate-500">No materials yet. Add a material first.</p>');
+            if (!items.length) return;
+            const select = document.getElementById('mobile-material-picker-select');
+            items.forEach((item,index)=> {const opt=document.createElement('option');opt.value=String(index);opt.textContent=String(item.name||'Unnamed material');select.append(opt);});
+            document.getElementById('mobile-material-picker-form').onsubmit = e => {
+                e.preventDefault(); const item=items[Number(select.value)]; if(!item)return;
+                if(action==='restock')openRestockModal(item.id); else openStockAdjustment(item.id);
+            };
+        }
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#mobile-floating-add')) closeMobileQuickAdd();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeMobileQuickAdd();
+        });
+        // Close an expanded menu whenever another modal is opened, including programmatic opens.
+        new MutationObserver(() => {
+            if (!document.getElementById('modal-backdrop').classList.contains('hidden')) closeMobileQuickAdd();
+        }).observe(document.getElementById('modal-backdrop'),{attributes:true,attributeFilter:['class']});
 
         function openContextAddMenu() {
             closeMobileDrawer();
@@ -4758,10 +4920,51 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             const date = productionDeadlineDate(order);
             return date ? inkaLocalDaysApart(date) : null;
         }
-        function focusOpenOrder(orderId){openOrderInfoModal(orderId);}
-        function focusOpenBalance(customerId){
-            if(customerId) openCustomerHistoryModal(customerId);
-            else switchView('invoices');
+        // Today’s Focus is a derived view only; the same task records drive counts and filtered pop-ups.
+        const FOCUS_TYPES = {
+            today: {name:'Due today',icon:'fa-calendar-day',color:'#b45309',empty:'No production orders due today.'},
+            overdue: {name:'Overdue',icon:'fa-triangle-exclamation',color:'#be123c',empty:'No overdue production orders.'},
+            balance: {name:'Unpaid orders / invoices',icon:'fa-wallet',color:'#6d28d9',empty:'No unpaid orders or invoices.'},
+            stock: {name:'Low-stock materials',icon:'fa-box-open',color:'#1d4ed8',empty:'No materials at or below their stock threshold.'}
+        };
+        function getFocusTasks(){
+            const openOrders=(appState.orders||[]).filter(o=>o && !o.archivedAt && String(o.status||'').trim().toLowerCase()!=='completed');
+            const deadlineOrders=openOrders.map(o=>({order:o,days:productionDeadlineDays(o)})).filter(x=>x.days!==null);
+            const dueToday=deadlineOrders.filter(x=>x.days===0);
+            const overdue=deadlineOrders.filter(x=>x.days<0).sort((a,b)=>a.days-b.days);
+            const lowStock=(appState.inventory||[]).filter(m=>m && Number(m.stock||0)<=Number(m.minStock??5));
+            const orderBalance=o=>Math.max(0,Number(o.total||0)-Number(o.deposit||0));
+            const invoiceBalance=inv=>Math.max(0,Number(inv.amount||0)-Number(inv.downpayment ?? (inv.status==='Paid'?inv.amount:0)));
+            const balanceOrders=openOrders.filter(o=>orderBalance(o)>0.009).sort((a,b)=>orderBalance(b)-orderBalance(a));
+            const standaloneBalances=(appState.invoices||[]).filter(inv=>inv && !inv.orderId && invoiceBalance(inv)>0.009);
+            const tasks=[];
+            const addOrder=(x,type)=>tasks.push({type,title:`${formatOrderNo(x.order)} · ${x.order.customer||'Customer'}`,description:`${type==='overdue'?Math.abs(x.days)+' day(s) overdue':'Due today'} · ${x.order.product||'Order'} · ${savedOrderDeadline(x.order)}`,kind:'order',id:x.order.id});
+            overdue.forEach(x=>addOrder(x,'overdue'));
+            dueToday.forEach(x=>addOrder(x,'today'));
+            lowStock.sort((a,b)=>(Number(a.stock||0)-Number(a.minStock??5))-(Number(b.stock||0)-Number(b.minStock??5))).forEach(m=>{
+                const suggestion=inventoryRestockSuggestion(m);
+                tasks.push({type:'stock',title:m.name||'Material',description:`Stock ${Number(m.stock||0).toLocaleString()} / min ${Number(m.minStock??5).toLocaleString()} ${m.unit||''}${suggestion.purchaseQty ? ` · Buy ${suggestion.purchaseQty} ${materialPackSize(m)?materialPurchaseUnitLabel(m,suggestion.purchaseQty).toLowerCase():m.unit||'units'}` : ''}`,kind:'material',id:m.id});
+            });
+            balanceOrders.forEach(o=>tasks.push({type:'balance',title:`${formatOrderNo(o)} · ${o.customer||'Customer'}`,description:`Balance ₱${groupThousands(orderBalance(o).toFixed(2))} · ${o.status||'Order'}`,kind:'order',id:o.id}));
+            standaloneBalances.forEach(inv=>tasks.push({type:'balance',title:`${inv.id||'Invoice'} · ${inv.customer||'Customer'}`,description:`Invoice balance ₱${groupThousands(invoiceBalance(inv).toFixed(2))}`,kind:'invoice',id:inv.id}));
+            return tasks;
+        }
+        function openFocusTask(button){
+            const id=button.dataset.focusId;
+            if(button.dataset.focusKind==='order') openOrderInfoModal(id);
+            else if(button.dataset.focusKind==='material') openMaterialMovementModal(id);
+            else if(button.dataset.focusKind==='invoice') openReceiptPreviewModal(id);
+        }
+        function focusTaskRow(t,detail=false){
+            const tone=FOCUS_TYPES[t.type];
+            return `<button type="button" class="${detail?'focus-detail-row':'focus-item'} focus-tone" data-focus-type="${t.type}" data-focus-kind="${t.kind}" data-focus-id="${safeDisplay(t.id)}" onclick="openFocusTask(this)" title="${safeDisplay(t.title+' — '+t.description)}"><span class="focus-icon"><i class="fa-solid ${tone.icon}"></i></span><span class="focus-copy"><span class="focus-title">${safeDisplay(t.title)}</span><span class="focus-description">${safeDisplay(t.description)}</span></span><i class="fa-solid fa-chevron-right focus-chevron" aria-hidden="true"></i></button>`;
+        }
+        function openFocusCategory(type){
+            if(!Object.prototype.hasOwnProperty.call(FOCUS_TYPES,type)) return;
+            const tone=FOCUS_TYPES[type];
+            const tasks=getFocusTasks().filter(t=>t.type===type);
+            studioOpenModal(tone.name,`<div id="focus-category-modal" data-focus-category="${type}" class="space-y-2"><div class="flex items-center justify-between text-xs"><span class="font-semibold text-slate-700">${tasks.length.toLocaleString()} item${tasks.length===1?'':'s'}</span><span class="text-[10px] text-slate-500">${tasks.length?'Select an item for details':'Today’s Focus'}</span></div><div class="focus-detail-list">${tasks.length?tasks.map(t=>focusTaskRow(t,true)).join(''):`<div class="text-xs font-semibold text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">${safeDisplay(tone.empty)}</div>`}</div></div>`);
+            document.getElementById('modal-content').scrollTop=0;
         }
         let focusShowAllTasks = false; // View preference only; never saved to Firebase.
         function toggleFocusTaskLimit(){
@@ -4772,30 +4975,10 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             const metrics=document.getElementById('focus-metrics');
             const list=document.getElementById('focus-task-list');
             if(!metrics || !list) return;
-            const openOrders=(appState.orders||[]).filter(o=>o && !o.archivedAt && o.status!=='Completed');
-            const deadlineOrders=openOrders.map(o=>({order:o,days:productionDeadlineDays(o)})).filter(x=>x.days!==null);
-            const dueToday=deadlineOrders.filter(x=>x.days===0);
-            const overdue=deadlineOrders.filter(x=>x.days<0).sort((a,b)=>a.days-b.days);
-            const lowStock=(appState.inventory||[]).filter(m=>m && Number(m.stock||0)<=Number(m.minStock??5));
-            const balanceOrders=openOrders.filter(o=>Math.max(0,Number(o.total||0)-Number(o.deposit||0))>0.009);
-            const standaloneBalances=(appState.invoices||[]).filter(inv=>!inv.orderId && Math.max(0,Number(inv.amount||0)-Number(inv.downpayment ?? (inv.status==='Paid'?inv.amount:0)))>0.009);
-            const unpaidCount=balanceOrders.length+standaloneBalances.length;
+            const tasks=getFocusTasks();
             const dateEl=document.getElementById('focus-today-date');
             if(dateEl) dateEl.textContent=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-            const tiles=[
-                {name:'Due today',count:dueToday.length,icon:'fa-calendar-day',color:'#b45309',on:'switchView(\'orders\')'},
-                {name:'Overdue',count:overdue.length,icon:'fa-triangle-exclamation',color:'#dc2626',on:'switchView(\'orders\')'},
-                {name:'Unpaid orders / invoices',count:unpaidCount,icon:'fa-wallet',color:'#7c3aed',on:'switchView(\'customers\')'},
-                {name:'Low-stock materials',count:lowStock.length,icon:'fa-box-open',color:'#b45309',on:'switchView(\'inventory\')'}
-            ];
-            metrics.innerHTML=tiles.map(t=>`<button type="button" class="focus-metric" onclick="${t.on}" title="Open ${safeDisplay(t.name)}"><span class="focus-value" style="color:${t.color}">${Number(t.count).toLocaleString()}</span><span class="focus-label"><i class="fa-solid ${t.icon} mr-1"></i>${safeDisplay(t.name)}</span></button>`).join('');
-            const tasks=[];
-            const addOrder=(x,type)=>tasks.push({type, title:`${formatOrderNo(x.order)} · ${x.order.customer||'Customer'}`,description:`${type==='overdue'?Math.abs(x.days)+' day(s) overdue':'Due today'} · ${x.order.product||'Order'}`,kind:'order',id:x.order.id});
-            overdue.forEach(x=>addOrder(x,'overdue'));
-            dueToday.forEach(x=>addOrder(x,'today'));
-            lowStock.slice().sort((a,b)=>(Number(a.stock||0)-Number(a.minStock||0))-(Number(b.stock||0)-Number(b.minStock||0))).forEach(m=>tasks.push({type:'stock',title:m.name||'Material',description:`Stock ${Number(m.stock||0).toLocaleString()} / min ${Number(m.minStock??5).toLocaleString()} ${m.unit||''}${inventoryRestockSuggestion(m).purchaseQty ? ` · Buy ${inventoryRestockSuggestion(m).purchaseQty} ${materialPackSize(m)?materialPurchaseUnitLabel(m,inventoryRestockSuggestion(m).purchaseQty).toLowerCase():m.unit||'units'}` : ''}`,kind:'material',id:m.id}));
-            balanceOrders.sort((a,b)=>(Number(b.total||0)-Number(b.deposit||0))-(Number(a.total||0)-Number(a.deposit||0))).forEach(o=>tasks.push({type:'balance',title:`${formatOrderNo(o)} · ${o.customer||'Customer'}`,description:`Balance ₱${groupThousands(Math.max(0,Number(o.total||0)-Number(o.deposit||0)).toFixed(2))}`,kind:'order',id:o.id}));
-            standaloneBalances.forEach(inv=>tasks.push({type:'balance',title:inv.customer||'Unpaid invoice',description:`Invoice balance ₱${groupThousands(Math.max(0,Number(inv.amount||0)-Number(inv.downpayment??0)).toFixed(2))}`,kind:'invoice',id:''}));
+            metrics.innerHTML=Object.entries(FOCUS_TYPES).map(([type,t])=>`<button type="button" class="focus-metric focus-tone" data-focus-type="${type}" onclick="openFocusCategory(this.dataset.focusType)" title="Show ${safeDisplay(t.name)}" aria-haspopup="dialog"><span class="focus-value">${tasks.filter(row=>row.type===type).length.toLocaleString()}</span><span class="focus-label"><i class="fa-solid ${t.icon} mr-1"></i>${safeDisplay(t.name)}</span></button>`).join('');
             const countEl=document.getElementById('focus-urgent-count');
             if(countEl) countEl.textContent=`${tasks.length.toLocaleString()} item${tasks.length===1?'':'s'}`;
             const moreButton=document.getElementById('focus-show-all');
@@ -4804,12 +4987,8 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
                 moreButton.textContent=focusShowAllTasks?'Show fewer':'Show all';
                 moreButton.setAttribute('aria-expanded',String(focusShowAllTasks));
             }
-            if(!tasks.length){list.innerHTML='<p class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-100" style="grid-column:1/-1"><i class="fa-solid fa-circle-check mr-1"></i>No urgent items. Your current deadlines, stock and balances are clear.</p>';return;}
-            const icons={overdue:'fa-triangle-exclamation',today:'fa-calendar-check',stock:'fa-box',balance:'fa-wallet'};
-            list.innerHTML=tasks.slice(0,focusShowAllTasks?undefined:8).map(t=>{
-                const action=t.kind==='order'?'focusOpenOrder(this.dataset.focusId)':t.kind==='material'?'openMaterialMovementModal(this.dataset.focusId)':'switchView(\'invoices\')';
-                return `<button type="button" class="focus-item" data-focus-id="${safeDisplay(t.id)}" onclick="${action}" title="${safeDisplay(t.title+' — '+t.description)}"><span class="focus-icon"><i class="fa-solid ${icons[t.type]}"></i></span><span class="focus-copy"><span class="focus-title">${safeDisplay(t.title)}</span><span class="focus-description">${safeDisplay(t.description)}</span></span><i class="fa-solid fa-chevron-right focus-chevron"></i></button>`;
-            }).join('');
+            if(!tasks.length){list.innerHTML='<p class="text-[11px] font-semibold text-slate-600 bg-white p-3 rounded-xl border border-slate-200" style="grid-column:1/-1"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>No urgent items. Your current deadlines, stock and balances are clear.</p>';return;}
+            list.innerHTML=tasks.slice(0,focusShowAllTasks?undefined:8).map(t=>focusTaskRow(t)).join('');
         }
 
         // ================= VIEW 1: DASHBOARD =================
@@ -4839,13 +5018,77 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             switchView('orders');
         }
 
+        // Read-only Dashboard drill-downs; share the existing all-time KPI calculations.
+        function dashboardOrderCollected(o){return o.status === 'Completed' ? Number(o.total || 0) : Number(o.deposit || 0);}
+        function dashboardOrderReceivable(o){return o.status === 'Completed' ? 0 : Math.max(0,Number(o.total || 0)-Number(o.deposit || 0));}
+        // Read-only forecast of the additional COGS the existing completion handler will record.
+        function orderCompletionCogs(order){
+            return (order.materialsUsed || []).reduce((s,m)=>s+Number(m.qty||0)*Number(m.unitCost||0),0)
+                + orderOtherMaterialsCost(order) + orderInkCostsCost(order);
+        }
+        function pendingExpenseProjection(orders=appState.orders||[]){
+            const rows=orders.filter(o=>!o.archivedAt && !o.cogsLogged && ['Quoted','In Progress','Ready','Payment Pending'].includes(o.status))
+                .map(o=>({order:o,cents:fundCents(orderCompletionCogs(o))}));
+            return {rows,total:rows.reduce((s,r)=>s+r.cents,0),quoted:rows.filter(r=>r.order.status==='Quoted').reduce((s,r)=>s+r.cents,0)};
+        }
+        function pendingExpenseButton(p=pendingExpenseProjection()){
+            return `<button type="button" onclick="openPendingExpenseDetails()" class="w-full flex items-center justify-between gap-2 text-left rounded-xl bg-amber-50 border border-amber-200 px-3 py-2" aria-haspopup="dialog"><span class="min-w-0"><span class="block text-xs font-bold text-amber-800"><i class="fa-solid fa-clock mr-1"></i>Estimated Expenses to Collect</span><span class="block text-[10px] text-amber-700">${p.rows.length} active order${p.rows.length===1?'':'s'} · upon completion</span></span><span class="flex items-center gap-2 shrink-0"><strong class="text-sm font-extrabold text-amber-800">${fundMoney(p.total)}</strong><i class="fa-solid fa-chevron-right text-[10px] text-amber-600"></i></span></button>`;
+        }
+        function openPendingExpenseDetails(limit=50){
+            const p=pendingExpenseProjection(),f=fundSnapshot(),remaining=f.remaining.cogs+f.remaining.opex;
+            const rows=p.rows.slice().sort((a,b)=>b.cents-a.cents);
+            const content=rows.slice(0,limit).map(r=>dashboardFinanceDetailRow(`${formatOrderNo(r.order)} · ${r.order.customer||'Customer'}`,[r.order.product||'Order',getOrderStageLabel(r.order.status)].join(' · '),r.cents/100,'text-amber-700',r.order.id)).join('');
+            studioOpenModal('Estimated Expenses to Collect',`<div class="space-y-2.5"><div class="rounded-xl bg-amber-50 border border-amber-200 p-3"><div class="text-[10px] font-bold uppercase text-amber-700">Additional COGS upon completion</div><div class="text-xl font-extrabold text-amber-800">${fundMoney(p.total)}</div><div class="text-[10px] text-amber-700">${p.rows.length} active orders · includes quoted orders (${fundMoney(p.quoted)})</div></div><div class="rounded-xl border border-slate-200 p-2.5 space-y-2 text-xs"><div class="flex justify-between gap-2"><span>Recorded expenses remaining to collect</span><strong class="text-rose-700">${fundMoney(remaining)}</strong></div><div class="flex justify-between gap-2 border-t pt-2"><span class="font-bold">Projected total after completion</span><strong class="text-amber-800">${fundMoney(remaining+p.total)}</strong></div></div><p class="text-[10px] text-slate-500">Based on saved raw materials, other materials and ink costs. Quoted orders may not proceed. Orders with no saved costs contribute zero. The projection is not yet collectible and does not change recorded expenses or profit.</p><div class="space-y-1.5">${content||'<p class="text-xs text-slate-500 text-center p-3">No active orders awaiting COGS recording.</p>'}</div>${rows.length>limit?`<button type="button" class="w-full rounded-lg border border-slate-200 p-2 text-xs font-bold text-brand-600" onclick="openPendingExpenseDetails(${limit+50})">Show more (${limit} / ${rows.length})</button>`:''}</div>`);
+            document.getElementById('modal-content').scrollTop=0;
+        }
+        function dashboardFinanceSummary(){
+            const orders=appState.orders||[], entries=appState.expenses||[];
+            const collected=orders.reduce((sum,o)=>sum+dashboardOrderCollected(o),0);
+            const receivables=orders.reduce((sum,o)=>sum+dashboardOrderReceivable(o),0);
+            const expenses=entries.reduce((sum,x)=>sum+Number(x.amount||0),0);
+            const cogs=entries.filter(e=>expenseKind(e)==='cogs').reduce((sum,e)=>sum+Number(e.amount||0),0);
+            const opex=entries.filter(e=>expenseKind(e)==='opex').reduce((sum,e)=>sum+Number(e.amount||0),0);
+            const profit=collected-expenses;
+            return {collected,receivables,expenses,cogs,opex,profit,margin:collected>0?(profit/collected*100).toFixed(1):'0.0'};
+        }
+        function dashboardDetailMoney(value){return '₱'+groupThousands(Number(value||0).toFixed(2));}
+        function dashboardFinanceDetailRow(label,sub,amount,color,id=null){
+            const body=`<span class="min-w-0 flex-1"><span class="block text-xs font-bold text-slate-800 break-words">${safeDisplay(label)}</span><span class="block text-[10px] text-slate-500 mt-0.5 break-words">${safeDisplay(sub)}</span></span><span class="text-xs font-extrabold shrink-0 ${color}">${dashboardDetailMoney(amount)}</span>`;
+            return id!==null?`<button type="button" class="dash-finance-detail-row" data-order-id="${safeDisplay(id)}" onclick="openOrderInfoModal(this.dataset.orderId)">${body}<i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i></button>`:`<div class="dash-finance-detail-row">${body}</div>`;
+        }
+        function openDashboardFinanceDetails(kind,limit=50,expenseFilter='all'){
+            const f=dashboardFinanceSummary();
+            const config={revenue:['Collected Revenue',f.collected,'text-emerald-700','bg-emerald-50 border-emerald-200'],expenses:['Expenses',f.expenses,'text-rose-700','bg-rose-50 border-rose-200'],profit:['Net Profit',f.profit,f.profit<0?'text-rose-700':'text-teal-700',f.profit<0?'bg-rose-50 border-rose-200':'bg-teal-50 border-teal-200'],receivables:['Receivables',f.receivables,'text-amber-700','bg-amber-50 border-amber-200']};
+            if(!Object.prototype.hasOwnProperty.call(config,kind))return;
+            const [title,total,color,tone]=config[kind];
+            const totalCard=`<div class="rounded-xl border ${tone} p-3"><div class="text-[10px] font-bold uppercase ${color}">All-time ${title}</div><div class="text-xl font-extrabold ${color} break-words">${dashboardDetailMoney(total)}</div></div>`;
+            let body='', rows=[], empty='No records to display.';
+            if(kind==='profit'){
+                body=`<div class="space-y-1.5">${dashboardFinanceDetailRow('Collected Revenue','Order payments and completed order sales',f.collected,'text-emerald-700')}${dashboardFinanceDetailRow('Cost of Goods Sold','Recorded production expenses',f.cogs,'text-rose-700')}${dashboardFinanceDetailRow('Operating Expenses','Recorded OpEx',f.opex,'text-rose-700')}${dashboardFinanceDetailRow('Total Expenses','COGS + OpEx',f.expenses,'text-rose-700')}<div class="flex justify-between items-center p-2 border-t text-xs font-bold"><span>Profit margin</span><span class="${color}">${f.margin}%</span></div></div><p class="text-[10px] text-slate-500">Net Profit = Collected Revenue minus recorded Expenses. Expense recovery and profit withdrawals do not deduct expenses again. This follows the current Dashboard calculation.</p>`;
+            } else if(kind==='expenses'){
+                if(!['all','cogs','opex'].includes(expenseFilter))expenseFilter='all';
+                const entries=(appState.expenses||[]).filter(e=>expenseFilter==='all'||expenseKind(e)===expenseFilter);
+                const tabs=[['all','All',f.expenses],['cogs','COGS',f.cogs],['opex','OpEx',f.opex]].map(([key,label,n])=>`<button type="button" aria-pressed="${expenseFilter===key}" class="flex-1 min-w-0 rounded-lg border p-2 text-left ${expenseFilter===key?'bg-slate-100 border-slate-400':'bg-white border-slate-200'}" onclick="openDashboardFinanceDetails('expenses',50,'${key}')"><span class="block text-[10px] font-bold text-slate-600">${label}</span><span class="block text-xs font-extrabold text-rose-700 break-words">${dashboardDetailMoney(n)}</span></button>`).join('');
+                body=`${pendingExpenseButton()}<div class="flex gap-1.5">${tabs}</div>`;
+                rows=entries.map(e=>dashboardFinanceDetailRow(expenseDisplayDescription(e)||e.category||'Expense',[expenseKind(e)==='cogs'?'COGS':'OpEx',e.category,e.orderNo,e.date].filter(Boolean).join(' · '),Number(e.amount||0),'text-rose-700'));
+                empty='No expenses in this category.';
+            } else {
+                const amount=kind==='revenue'?dashboardOrderCollected:dashboardOrderReceivable;
+                rows=(appState.orders||[]).filter(o=>amount(o)!==0).map(o=>dashboardFinanceDetailRow(`${formatOrderNo(o)} · ${o.customer||'Customer'}`,[o.product||'Order',getOrderStageLabel(o.status),o.archivedAt?'Archived':''].filter(Boolean).join(' · '),amount(o),color,o.id));
+                body=`<p class="text-[10px] text-slate-500">${kind==='revenue'?'Collected amounts per order, including downpayments and completed orders.':'Outstanding balances on orders not marked Completed.'} Includes archived records where applicable. Standalone invoices are not included in the existing Dashboard totals.</p>`;
+                empty=kind==='revenue'?'No collected order payments.':'No outstanding order balances.';
+            }
+            if(kind!=='profit'){
+                body+=`<div class="text-[10px] font-semibold text-slate-500">${rows.length.toLocaleString()} record${rows.length===1?'':'s'}</div><div class="space-y-1.5">${rows.length?rows.slice(0,limit).join(''):`<div class="text-xs text-slate-500 text-center p-4 border border-slate-200 rounded-xl">${empty}</div>`}</div>`;
+                if(rows.length>limit)body+=`<button type="button" onclick="openDashboardFinanceDetails('${kind}',${limit+50},'${expenseFilter}')" class="w-full rounded-xl border border-slate-200 p-2 text-xs font-bold text-brand-600">Show more (${limit} / ${rows.length})</button>`;
+            }
+            studioOpenModal(title,`<div class="space-y-2.5">${totalCard}${body}</div>`);
+            document.getElementById('modal-content').scrollTop=0;
+        }
+
         function renderDashboard() {
             renderTodaysFocus();
-            const collected = appState.orders.reduce((sum, o) => sum + (o.status === 'Completed' ? Number(o.total || 0) : Number(o.deposit || 0)), 0);
-            const receivables = appState.orders.reduce((sum, o) => sum + (o.status === 'Completed' ? 0 : Math.max(0, Number(o.total || 0) - Number(o.deposit || 0))), 0);
-            const expenses = appState.expenses.reduce((sum, x) => sum + Number(x.amount || 0), 0);
-            const profit = collected - expenses;
-            const margin = collected > 0 ? ((profit / collected) * 100).toFixed(1) : '0.0';
+            const {collected,receivables,expenses,profit,margin} = dashboardFinanceSummary();
 
             document.getElementById('dash-revenue').innerText = `₱${groupThousands(collected.toFixed(2))}`;
             document.getElementById('dash-expenses').innerText = `₱${groupThousands(expenses.toFixed(2))}`;
@@ -5550,6 +5793,8 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
         }
         function renderOrders() {
             applyOrderViewMode();
+            const projectionEl=document.getElementById('orders-expense-projection');
+            if(projectionEl)projectionEl.innerHTML=pendingExpenseButton();
             const activeOrders = getSortedOrders((appState.orders || []).filter(o => !o.archivedAt));
             renderOrderSortControls();
             const stages = ['All', ...ORDER_STAGES];
@@ -5702,8 +5947,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             ord.status = newStatus;
 
             if (newStatus === 'Completed' && !ord.cogsLogged) {
-                const cogsTotal = (ord.materialsUsed || []).reduce((s, m) => s + (Number(m.qty || 0) * Number(m.unitCost || 0)), 0)
-                    + orderOtherMaterialsCost(ord) + orderInkCostsCost(ord);
+                const cogsTotal = orderCompletionCogs(ord);
                 appState.expenses.unshift({
                     id: 'exp-cogs-' + Date.now(),
                     orderNo: ordNo,
@@ -10105,7 +10349,7 @@ body.mobile-mode .receipt-preview-print[disabled] { opacity:.65; cursor:progress
             el.innerHTML=`<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${fundTile('Collected Revenue',f.revenue,'green')}${fundTile('Total Expenses',f.totals.cogs+f.totals.opex,'red')}${fundTile('Net Profit',f.profit,'teal')}${fundTile('Available Revenue Funds',f.available,'blue')}${fundTile('Unallocated Revenue',f.unallocated,'amber')}${fundTile('Profit Withdrawn',f.profitWithdrawn,'violet')}</div>
                 ${f.invalid?'<div class="p-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs">A revenue or expense change has made the ledger inconsistent. Undo the latest transaction(s) or correct the underlying records before recording new movements. Balances are not silently adjusted.</div>':''}
                 ${block('Fund Accounts',`<div class="flex flex-wrap gap-1.5"><button class="${btn}" onclick="openFundAccount()">+ Add Account</button><button class="${btn}" onclick="openFundAction('allocate')">Allocate Revenue</button><button class="${btn}" onclick="openFundAction('transfer')">Transfer</button><button class="${btn}" onclick="openFundAction('unallocate')">Return to Unallocated</button></div>${accounts.map((a,i)=>`<div class="flex items-center justify-between border-t pt-2 text-xs gap-2"><span class="font-bold min-w-0 break-words"><i class="fa-solid fa-wallet text-slate-400 mr-1"></i>${safeDisplay(a.name)}</span><div class="flex items-center gap-2 shrink-0"><strong class="fund-account-value ${(f.balances[a.id]||0)<0?'is-negative':''}">${fundMoney(f.balances[a.id]||0)}</strong><button class="${btn}" onclick="openFundAccount(${i})" aria-label="Rename account"><i class="fa-solid fa-pen"></i></button></div></div>`).join('')||'<p class="text-xs text-slate-500">Add Cash, GCash or a bank account to begin allocating revenue.</p>'}`,`<button type="button" class="${btn} shrink-0 inline-flex items-center gap-1.5" onclick="openFundHistory()"><i class="fa-solid fa-clock-rotate-left"></i> History</button>`)}
-                ${block('Expense Recovery',`${recovery('COGS','cogs')}${recovery('Operating Expenses (OpEx)','opex')}<div class="flex justify-between font-bold text-xs"><span>Total remaining to collect</span><span class="fund-remaining ${f.remaining.cogs+f.remaining.opex===0?'is-clear':''}">${fundMoney(f.remaining.cogs+f.remaining.opex)}</span></div><div class="flex flex-wrap gap-2"><button class="${btn} fund-collect-btn" onclick="openFundAction('recover')">Collect Expenses</button><button class="${btn} fund-withdraw-btn" onclick="openFundAction('profit')">Withdraw Profit</button></div><p class="text-[10px] text-slate-500">Recovery is a reimbursement from available revenue, not another expense. Only collect costs actually advanced or eligible for reimbursement.</p>`)}
+                ${block('Expense Recovery',`${recovery('COGS','cogs')}${recovery('Operating Expenses (OpEx)','opex')}<div class="flex justify-between font-bold text-xs"><span>Total remaining to collect</span><span class="fund-remaining ${f.remaining.cogs+f.remaining.opex===0?'is-clear':''}">${fundMoney(f.remaining.cogs+f.remaining.opex)}</span></div>${pendingExpenseButton()}<div class="flex justify-between font-bold text-xs gap-2"><span>Projected total after completion</span><span class="text-amber-800">${fundMoney(f.remaining.cogs+f.remaining.opex+pendingExpenseProjection().total)}</span></div><div class="flex flex-wrap gap-2"><button class="${btn} fund-collect-btn" onclick="openFundAction('recover')">Collect Expenses</button><button class="${btn} fund-withdraw-btn" onclick="openFundAction('profit')">Withdraw Profit</button></div><p class="text-[10px] text-slate-500">Recovery is a reimbursement from available revenue, not another expense. Only collect costs actually advanced or eligible for reimbursement.</p>`)}
                 <p class="text-[10px] text-slate-500">Account balances represent allocated collected revenue, not bank statement balances. Inventory purchase cash flows are not deducted automatically. Summary totals are all-time.</p>`;
         }
         let fundHistoryAccount='';
