@@ -948,6 +948,19 @@
         }
 
 
+#ord-total-row { display:flex; align-items:stretch; gap:6px; }
+#ord-total-row > input { flex:1 1 0; width:0; min-width:0; }
+#ord-discount-toggle {
+    flex:none; padding:0 9px; border:1px solid #bfdbfe; border-radius:10px;
+    background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:700; white-space:nowrap;
+}
+#ord-discount-toggle:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+#ord-discount-toggle[data-applied] { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }
+#ord-discount-toggle:not([data-applied]) .discount-check { display:none; }
+#ord-discount-panel { grid-column:1 / -1; }
+#ord-discount-panel[hidden] { display:none; }
+body.desktop-mode #ord-deposit-field { grid-column:2; grid-row:1; }
+
 /* Order editor: keep advanced production costing available without overwhelming daily entry. */
 #modal-content .order-costs-box summary { cursor:pointer; list-style:none; }
 #modal-content .order-costs-box summary::-webkit-details-marker { display:none; }
@@ -2933,7 +2946,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                         </button>
                     </div>
 
-                    <div id="orders-expense-projection"></div>
                     <!-- Mobile order controls appear first; stage/category filters sit underneath. -->
                     <div id="orders-category-row" class="orders-category-row">
                         <div id="orders-toolbar" class="flex items-center justify-between gap-2 w-full min-w-0">
@@ -5032,13 +5044,13 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             return {rows,total:rows.reduce((s,r)=>s+r.cents,0),quoted:rows.filter(r=>r.order.status==='Quoted').reduce((s,r)=>s+r.cents,0)};
         }
         function pendingExpenseButton(p=pendingExpenseProjection()){
-            return `<button type="button" onclick="openPendingExpenseDetails()" class="w-full flex items-center justify-between gap-2 text-left rounded-xl bg-amber-50 border border-amber-200 px-3 py-2" aria-haspopup="dialog"><span class="min-w-0"><span class="block text-xs font-bold text-amber-800"><i class="fa-solid fa-clock mr-1"></i>Estimated Expenses to Collect</span><span class="block text-[10px] text-amber-700">${p.rows.length} active order${p.rows.length===1?'':'s'} · upon completion</span></span><span class="flex items-center gap-2 shrink-0"><strong class="text-sm font-extrabold text-amber-800">${fundMoney(p.total)}</strong><i class="fa-solid fa-chevron-right text-[10px] text-amber-600"></i></span></button>`;
+            return `<button type="button" onclick="openPendingExpenseDetails()" class="w-full flex items-center justify-between gap-2 text-left rounded-xl bg-amber-50 border border-amber-200 px-3 py-2" aria-haspopup="dialog"><span class="min-w-0"><span class="block text-xs font-bold text-amber-800"><i class="fa-solid fa-clock mr-1"></i>Projected Expense Recovery</span><span class="block text-[10px] text-amber-700">${p.rows.length} active order${p.rows.length===1?'':'s'} · upon completion</span></span><span class="flex items-center gap-2 shrink-0"><strong class="text-sm font-extrabold text-amber-800">${fundMoney(p.total)}</strong><i class="fa-solid fa-chevron-right text-[10px] text-amber-600"></i></span></button>`;
         }
         function openPendingExpenseDetails(limit=50){
             const p=pendingExpenseProjection(),f=fundSnapshot(),remaining=f.remaining.cogs+f.remaining.opex;
             const rows=p.rows.slice().sort((a,b)=>b.cents-a.cents);
             const content=rows.slice(0,limit).map(r=>dashboardFinanceDetailRow(`${formatOrderNo(r.order)} · ${r.order.customer||'Customer'}`,[r.order.product||'Order',getOrderStageLabel(r.order.status)].join(' · '),r.cents/100,'text-amber-700',r.order.id)).join('');
-            studioOpenModal('Estimated Expenses to Collect',`<div class="space-y-2.5"><div class="rounded-xl bg-amber-50 border border-amber-200 p-3"><div class="text-[10px] font-bold uppercase text-amber-700">Additional COGS upon completion</div><div class="text-xl font-extrabold text-amber-800">${fundMoney(p.total)}</div><div class="text-[10px] text-amber-700">${p.rows.length} active orders · includes quoted orders (${fundMoney(p.quoted)})</div></div><div class="rounded-xl border border-slate-200 p-2.5 space-y-2 text-xs"><div class="flex justify-between gap-2"><span>Recorded expenses remaining to collect</span><strong class="text-rose-700">${fundMoney(remaining)}</strong></div><div class="flex justify-between gap-2 border-t pt-2"><span class="font-bold">Projected total after completion</span><strong class="text-amber-800">${fundMoney(remaining+p.total)}</strong></div></div><p class="text-[10px] text-slate-500">Based on saved raw materials, other materials and ink costs. Quoted orders may not proceed. Orders with no saved costs contribute zero. The projection is not yet collectible and does not change recorded expenses or profit.</p><div class="space-y-1.5">${content||'<p class="text-xs text-slate-500 text-center p-3">No active orders awaiting COGS recording.</p>'}</div>${rows.length>limit?`<button type="button" class="w-full rounded-lg border border-slate-200 p-2 text-xs font-bold text-brand-600" onclick="openPendingExpenseDetails(${limit+50})">Show more (${limit} / ${rows.length})</button>`:''}</div>`);
+            studioOpenModal('Projected Expense Recovery',`<div class="space-y-2.5"><div class="rounded-xl bg-amber-50 border border-amber-200 p-3"><div class="text-[10px] font-bold uppercase text-amber-700">Additional COGS upon completion</div><div class="text-xl font-extrabold text-amber-800">${fundMoney(p.total)}</div><div class="text-[10px] text-amber-700">${p.rows.length} active orders · includes quoted orders (${fundMoney(p.quoted)})</div></div><div class="rounded-xl border border-slate-200 p-2.5 space-y-2 text-xs"><div class="flex justify-between gap-2"><span>Recorded expenses remaining to collect</span><strong class="text-rose-700">${fundMoney(remaining)}</strong></div><div class="flex justify-between gap-2 border-t pt-2"><span class="font-bold">Projected total after completion</span><strong class="text-amber-800">${fundMoney(remaining+p.total)}</strong></div></div><p class="text-[10px] text-slate-500">Based on saved raw materials, other materials and ink costs. Quoted orders may not proceed. Orders with no saved costs contribute zero. The projection is not yet collectible and does not change recorded expenses or profit.</p><div class="space-y-1.5">${content||'<p class="text-xs text-slate-500 text-center p-3">No active orders awaiting COGS recording.</p>'}</div>${rows.length>limit?`<button type="button" class="w-full rounded-lg border border-slate-200 p-2 text-xs font-bold text-brand-600" onclick="openPendingExpenseDetails(${limit+50})">Show more (${limit} / ${rows.length})</button>`:''}</div>`);
             document.getElementById('modal-content').scrollTop=0;
         }
         function dashboardFinanceSummary(){
@@ -5793,8 +5805,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
         }
         function renderOrders() {
             applyOrderViewMode();
-            const projectionEl=document.getElementById('orders-expense-projection');
-            if(projectionEl)projectionEl.innerHTML=pendingExpenseButton();
             const activeOrders = getSortedOrders((appState.orders || []).filter(o => !o.archivedAt));
             renderOrderSortControls();
             const stages = ['All', ...ORDER_STAGES];
@@ -6000,6 +6010,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                             <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Order</span>
                             <strong class="text-sm font-extrabold text-slate-900">₱${groupThousands(Number(ord.total || 0).toFixed(2))}</strong>
+                            ${savedDiscount(ord).discountAmount>0?`<div class="text-[10px] text-rose-700 mt-1">${discountLabel(savedDiscount(ord))}: ₱${groupThousands(savedDiscount(ord).discountAmount.toFixed(2))}</div>`:''}
                         </div>
                         <div class="p-3 rounded-xl ${bal > 0 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'} border">
                             <span class="text-[10px] font-bold uppercase ${bal > 0 ? 'text-amber-700' : 'text-emerald-700'} block">Balance Due</span>
@@ -6102,8 +6113,98 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
         // Keep the order's deposit amount and percentage linked without changing saved data schema.
         let orderDepositEditedAs = 'amount';
+        // Discounts are sales reductions, never expense entries or stock adjustments.
+        function discountMath(subtotal,type,value){
+            const sub=Number(subtotal),v=Number(value||0);
+            const kind=type==='percent'?'percent':'fixed';
+            if(!Number.isFinite(sub)||sub<0||!Number.isFinite(v)||v<0) return {error:'Enter a valid non-negative subtotal and discount.'};
+            const cents=Math.round(sub*100);
+            if(kind==='percent'&&v>100 || kind==='fixed'&&Math.round(v*100)>cents) return {error:'Discount cannot exceed the subtotal.'};
+            const off=kind==='percent'?Math.round(cents*v/100):Math.round(v*100);
+            return {subtotal:cents/100,discountType:kind,discountValue:v,discountAmount:off/100,total:(cents-off)/100};
+        }
+        function savedDiscount(record,totalKey='total'){
+            const total=Number(record?.[totalKey]||0);
+            const d=discountMath(record?.subtotal??total,record?.discountType,record?.discountValue);
+            if(d.error||Math.round(d.total*100)!==Math.round(total*100))return {subtotal:total,discountType:'fixed',discountValue:0,discountAmount:0,total};
+            return d;
+        }
+        function discountFields(d){return {subtotal:d.subtotal,discountType:d.discountType,discountValue:d.discountValue,discountAmount:d.discountAmount};}
+        function discountLabel(d){return 'Less: Discount'+(d.discountType==='percent'?' ('+Number(d.discountValue)+'%)':'');}
+        function discountLineSum(items){return Math.round((items||[]).reduce((a,i)=>a+(Number(i.qty)||1)*(Number(i.price)||0),0)*100)/100;}
+        function discountForm(prefix,record,totalKey){
+            const d=savedDiscount(record,totalKey);
+            return `<div class="two-col-grid pt-2 border-t border-slate-100">
+                <div><label for="${prefix}-subtotal" class="block font-bold uppercase text-slate-600 mb-1">Subtotal (₱)</label><input type="number" min="0" step="0.01" id="${prefix}-subtotal" required value="${d.subtotal.toFixed(2)}" oninput="refreshDiscountForm('${prefix}',true)" class="w-full px-3 py-2 border rounded-xl outline-none font-semibold"></div>
+                <div><label for="${prefix}-discount-value" class="block font-bold uppercase text-slate-600 mb-1">Discount · Optional</label><div class="flex items-center gap-1 min-w-0"><input type="number" min="0" step="0.01" id="${prefix}-discount-value" value="${d.discountValue}" oninput="refreshDiscountForm('${prefix}',true)" class="w-full min-w-0 flex-1 px-2.5 py-2 border rounded-xl outline-none"><select id="${prefix}-discount-type" aria-label="Discount type" onchange="refreshDiscountForm('${prefix}',true)" class="shrink-0 px-2 py-2 border rounded-xl bg-white font-bold"><option value="fixed" ${d.discountType==='fixed'?'selected':''}>₱</option><option value="percent" ${d.discountType==='percent'?'selected':''}>%</option></select></div></div>
+            </div><div id="${prefix}-discount-summary" class="text-[10px] font-semibold text-slate-500 hidden" aria-live="polite"></div>`;
+        }
+        function setOrderDiscountOpen(open) {
+            document.getElementById('ord-discount-panel').hidden = !open;
+            document.getElementById('ord-discount-toggle').setAttribute('aria-expanded', String(open));
+        }
+        function readDiscountForm(prefix){return discountMath(document.getElementById(prefix+'-subtotal')?.value,document.getElementById(prefix+'-discount-type')?.value,document.getElementById(prefix+'-discount-value')?.value);}
+        function refreshDiscountForm(prefix,edited=false){
+            const el=document.getElementById(prefix+'-subtotal');if(!el)return;
+            const d=readDiscountForm(prefix),out=document.getElementById(prefix==='ord'?'ord-total':'inv-amount'),msg=document.getElementById(prefix+'-discount-summary');
+            if (prefix === 'ord') {
+                const button = document.getElementById('ord-discount-toggle');
+                const applied = d.discountAmount > 0;
+                const label = applied ? 'Discount applied: ' + fundMoney(fundCents(d.discountAmount)) : 'Discount';
+                button.toggleAttribute('data-applied', applied);
+                button.setAttribute('aria-label', label);
+                button.title = label;
+                if (d.error) setOrderDiscountOpen(true);
+            }
+            if(d.error){out.value='';msg.textContent=d.error;msg.className='text-[10px] font-bold text-rose-700';if(prefix==='ord')updateOrderDiscountBalance();else document.getElementById('inv-balance-preview').textContent='—';return;}
+            out.value=d.total.toFixed(2);
+            msg.textContent=d.discountAmount>0?discountLabel(d)+': ₱'+groupThousands(d.discountAmount.toFixed(2)):'';
+            msg.className='text-[10px] font-semibold text-rose-700'+(d.discountAmount>0?'':' hidden');
+            if(prefix==='ord'){
+                // Editing pricing must not silently change a previously received payment.
+                if(edited&&editingOrderId)orderDepositEditedAs='amount';
+                syncOrderDepositFields(edited&&editingOrderId?'amount':'total');
+                const pct=document.getElementById('ord-deposit-percent');if(pct)pct.setCustomValidity('');
+                updateDiscountCostWarning();
+            }else updateInvoiceModalBalancePreview();
+        }
+        function updateDiscountCostWarning(){
+            const msg=document.getElementById('ord-discount-cost-warning');if(!msg)return;
+            const d=readDiscountForm('ord');
+            const mats=computeMaterialsForOrderItems(orderModalItems,orderModalMaterials,true);
+            const cost=orderCompletionCogs({materialsUsed:mats,otherMaterialsUsed:orderModalOtherMaterials,inkCostsUsed:orderModalInkRows});
+            const show=!d.error&&d.discountAmount>0&&d.total<Math.round(cost*100)/100;
+            msg.classList.toggle('hidden',!show);msg.textContent=show?'Warning: discounted total is below estimated production cost.':'';
+        }
+        function setInvoiceDiscountFromOrder(ord){
+            const d=savedDiscount(ord);
+            document.getElementById('inv-subtotal').value=d.subtotal.toFixed(2);
+            document.getElementById('inv-discount-type').value=d.discountType;
+            document.getElementById('inv-discount-value').value=d.discountValue;
+            refreshDiscountForm('inv');
+        }
+        function lockLinkedInvoicePricing(){
+            const linked=!!document.getElementById('inv-import-order')?.value;
+            ['inv-subtotal','inv-discount-value','inv-discount-type'].forEach(id=>{const e=document.getElementById(id);if(e)e.disabled=linked;});
+            document.querySelectorAll('#inv-items-container input,#inv-items-container button,#inv-add-line').forEach(e=>e.disabled=linked);
+            const note=document.getElementById('inv-linked-discount-note');if(note)note.classList.toggle('hidden',!linked);
+        }
+        function receiptDiscountRows(inv,print=false){
+            const d=savedDiscount(inv,'amount');if(!d.discountAmount)return '';
+            if(print)return `<div class="totals-row"><span>Subtotal:</span><strong>${receiptMoneyMarkup(d.subtotal)}</strong></div><div class="totals-row" style="color:#be123c"><span>${discountLabel(d)}:</span><strong>${receiptMoneyMarkup(d.discountAmount,true)}</strong></div>`;
+            return `<div class="flex justify-between text-slate-600 receipt-total-row"><span class="font-semibold">Subtotal:</span><span class="font-bold">${receiptMoneyMarkup(d.subtotal)}</span></div><div class="flex justify-between text-rose-700 receipt-total-row"><span class="font-semibold">${discountLabel(d)}:</span><span class="font-bold">${receiptMoneyMarkup(d.discountAmount,true)}</span></div>`;
+        }
+
         function orderDepositTotalNumber() {
             return Math.max(0, Number(document.getElementById('ord-total')?.value) || 0);
+        }
+        function updateOrderDiscountBalance(){
+            const el=document.getElementById('ord-discount-balance');if(!el)return;
+            const d=readDiscountForm('ord'),paid=Number(document.getElementById('ord-deposit')?.value||0);
+            if(d.error){el.textContent='';return;}
+            const delta=Math.round((d.total-paid)*100);
+            el.textContent=delta<0?'Overpayment: '+fundMoney(-delta):'Balance Due: '+fundMoney(delta);
+            el.className='text-right text-[11px] font-bold '+(delta===0?'text-emerald-700':'text-rose-700');
         }
         function syncOrderDepositFields(changed = 'total') {
             const amountInput = document.getElementById('ord-deposit');
@@ -6116,6 +6217,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 if (percentInput.value !== '' && pct !== entered) percentInput.value = String(pct);
                 amountInput.value = (Math.round(total * pct) / 100).toFixed(2);
                 updateOrderPaymentAccountPreview();
+                updateOrderDiscountBalance();
                 return;
             }
             const paid = Math.max(0, Number(amountInput.value) || 0);
@@ -6123,6 +6225,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 ? String(Number(((paid / total) * 100).toFixed(2)))
                 : '0';
             updateOrderPaymentAccountPreview();
+                updateOrderDiscountBalance();
         }
         function onOrderDepositAmountInput() {
             orderDepositEditedAs = 'amount';
@@ -6347,24 +6450,31 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                         </details>
                     </div>
                     <div id="ord-shortage-notice" class="order-stock-notice"></div>
-
                     <div class="two-col-grid pt-2 border-t border-slate-100">
-                        <div>
-                            <label class="block font-bold uppercase text-slate-600 mb-1">Total Amount (₱)</label>
-                            <input type="number" step="0.01" min="0" id="ord-total" oninput="onOrderDepositTotalInput()" required value="${template ? Number(template.total || 0).toFixed(2) : '0.00'}" class="w-full px-3 py-2 border rounded-xl outline-none font-extrabold bg-slate-50">
+                        <div class="min-w-0">
+                            <label for="ord-total" class="block font-bold uppercase text-slate-600 mb-1">Total Amount (₱)</label>
+                            <div id="ord-total-row">
+                                <input type="number" step="0.01" min="0" id="ord-total" readonly required value="${template ? Number(template.total || 0).toFixed(2) : '0.00'}" class="px-3 py-2 border rounded-xl outline-none font-extrabold bg-slate-50">
+                                <button type="button" id="ord-discount-toggle" aria-controls="ord-discount-panel" aria-expanded="false" onclick="setOrderDiscountOpen(this.getAttribute('aria-expanded') !== 'true')">Discount<span class="discount-check" aria-hidden="true"> ✓</span></button>
+                            </div>
                         </div>
-                        <div>
+                        <div id="ord-discount-panel" hidden>
+                            ${discountForm('ord',template,'total')}
+                        </div>
+                        <div id="ord-deposit-field">
                             <label class="block font-bold uppercase text-slate-600 mb-1">Downpayment / Deposit (₱)</label>
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <input type="number" step="0.01" min="0" id="ord-deposit" oninput="onOrderDepositAmountInput()" value="${existing ? Number(existing.deposit || 0).toFixed(2) : '0.00'}" class="w-full min-w-0 flex-1 px-2.5 py-2 border rounded-xl outline-none font-bold text-emerald-700" aria-label="Deposit amount in pesos">
                                 <div class="relative w-[72px] sm:w-[84px] shrink-0">
-                                    <input type="number" step="0.01" min="0" max="100" id="ord-deposit-percent" oninput="onOrderDepositPercentInput()" value="0" class="w-full pl-2 pr-5 py-2 border rounded-xl outline-none font-bold text-brand-600 text-right" aria-label="Deposit percentage">
+                                    <input type="number" step="any" min="0" id="ord-deposit-percent" oninput="onOrderDepositPercentInput()" value="0" class="w-full pl-2 pr-5 py-2 border rounded-xl outline-none font-bold text-brand-600 text-right" aria-label="Deposit percentage">
                                     <span class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <div id="ord-discount-cost-warning" class="hidden text-[10px] font-bold text-rose-700" role="alert"></div>
+                    <div id="ord-discount-balance" class="text-right text-[11px] font-bold text-rose-700" aria-live="polite"></div>
                     <div class="grid grid-cols-2 gap-3 sm:gap-4 items-start" style="grid-template-columns:repeat(2,minmax(0,1fr))">
                         <div class="min-w-0">
                             <label class="block font-bold uppercase text-slate-600 mb-1" for="ord-status">Stage</label>
@@ -6391,7 +6501,8 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     </div>
                 </form>
             `;
-            renderOrderModalItemRows();
+            document.getElementById('ord-discount-panel').addEventListener('invalid', () => setOrderDiscountOpen(true), true);
+            renderOrderModalItemRows(true);
             renderOrderModalMaterialRows();
             renderOrderOtherMaterialRows();
             renderOrderInkCostRows();
@@ -6686,11 +6797,12 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const total=stock+other+ink;
             const quickTotal=document.getElementById('ord-costs-quick-total');
             if(quickTotal) quickTotal.textContent=`₱${groupThousands(total.toFixed(2))}`;
+            updateDiscountCostWarning();
             costBox.innerHTML=`Estimated COGS: <strong>₱${groupThousands(total.toFixed(2))}</strong>
                 <span class="block text-[10px] text-slate-500 mt-0.5">Inventory ₱${groupThousands(stock.toFixed(2))} · Other ₱${groupThousands(other.toFixed(2))} · Ink ₱${groupThousands(ink.toFixed(2))} · excludes labor and overhead</span>`;
         }
 
-        function renderOrderModalItemRows() {
+        function renderOrderModalItemRows(preserveSubtotal=false) {
             const wrap = document.getElementById('ord-items-container');
             if (!wrap) return;
             wrap.innerHTML = orderModalItems.map((it, idx) => `
@@ -6727,7 +6839,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     }
                 );
             });
-            recalcOrderModalTotal();
+            recalcOrderModalTotal(preserveSubtotal);
         }
 
         function onOrderModalItemChange(idx, field, val) {
@@ -6756,11 +6868,10 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             recalcOrderModalTotal();
         }
 
-        function recalcOrderModalTotal() {
-            const sum = orderModalItems.reduce((acc, i) => acc + (Number(i.qty || 1) * Number(i.price || 0)), 0);
-            const totalInput = document.getElementById('ord-total');
-            if (totalInput && sum > 0) totalInput.value = sum.toFixed(2);
-            syncOrderDepositFields('total');
+        function recalcOrderModalTotal(preserveSubtotal=false) {
+            const subtotalInput = document.getElementById('ord-subtotal');
+            if (subtotalInput && !preserveSubtotal) subtotalInput.value = discountLineSum(orderModalItems).toFixed(2);
+            refreshDiscountForm('ord',!preserveSubtotal);
 
             const reqMats = computeMaterialsForOrderItems(orderModalItems, orderModalMaterials, true);
             const noticeEl = document.getElementById('ord-shortage-notice');
@@ -6835,7 +6946,9 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const customer = document.getElementById('ord-customer').value.trim();
             const date = document.getElementById('ord-date').value;
             const targetDate = document.getElementById('ord-target-date').value;
-            const total = Number(document.getElementById('ord-total').value) || 0;
+            const pricing=readDiscountForm('ord');
+            if(pricing.error){setOrderDiscountOpen(true);alert(pricing.error);return;}
+            const total=pricing.total;
             const deposit = Number(document.getElementById('ord-deposit').value) || 0;
             const status = document.getElementById('ord-status').value;
             const remarks = document.getElementById('ord-remarks').value.trim();
@@ -6857,6 +6970,8 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
             const fundExisting=editingOrderId?appState.orders.find(o=>o.id===editingOrderId):null;
             if(editingOrderId&&!fundExisting){alert('This order is no longer available. Reopen the order list.');return;}
+            if(pricing.discountAmount>0 && fundCents(pricing.subtotal)!==fundCents(discountLineSum(cleanItems))){alert('For a discounted order, the subtotal must equal the sum of the line items. Adjust item prices or quantities first.');return;}
+            if(fundExisting&&fundCents(fundExisting.deposit)>fundCents(total)){alert('The new total is below payments already received. Correct or refund the payment explicitly before reducing the total.');return;}
             if(!Number.isFinite(deposit)||deposit<0||fundCents(deposit)>fundCents(total)){alert('Downpayment must be between zero and the order total.');return;}
             const paymentAccount=document.getElementById('ord-payment-account')?.value||'';
             const includeOld=!!document.getElementById('ord-payment-include-old')?.checked;
@@ -6890,6 +7005,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 };
             }).filter(row=>row&&row.profile&&row.printedSheets>0);
 
+            if(pricing.discountAmount>0 && fundCents(total)<fundCents(orderCompletionCogs({materialsUsed:newMaterialsUsed,otherMaterialsUsed:newOtherMaterialsUsed,inkCostsUsed:newInkCostsUsed})) && !confirm('This discounted order is below recorded production cost (before labor and overhead). Continue?'))return;
             // Resolve or create the CRM record, including contact details entered in this order.
             const chosenCustomerId = document.getElementById('ord-customer-id')?.value || '';
             const chosenCustomer = chosenCustomerId
@@ -6945,6 +7061,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     existingOrd.otherMaterialsUsed = newOtherMaterialsUsed;
                     existingOrd.inkCostsUsed = newInkCostsUsed;
                     existingOrd.total = total;
+                    Object.assign(existingOrd,discountFields(pricing));
                     existingOrd.deposit = deposit;
                     existingOrd.status = status;
                     existingOrd.remarks = remarks;
@@ -6994,6 +7111,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 total,
                 deposit,
                 cogsLogged: false,
+                ...discountFields(pricing),
                 remarks,
                 ...(sourceOrder ? {
                     reorderedFromOrderId: sourceOrder.id,
@@ -8468,6 +8586,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 ? ord.items.map(i => ({ name: i.name, qty: Number(i.qty) || 1, price: Number(i.price || 0) }))
                 : [{ name: ord.product, qty: 1, price: Number(ord.total || 0) }];
             linkedInv.amount = Number(ord.total || 0);
+            Object.assign(linkedInv,discountFields(savedDiscount(ord)));
             linkedInv.downpayment = ord.status === 'Completed' ? Number(ord.total || 0) : Number(ord.deposit || 0);
             linkedInv.balance = Math.max(0, linkedInv.amount - linkedInv.downpayment);
             linkedInv.status = linkedInv.balance <= 0 ? 'Paid' : (linkedInv.downpayment > 0 ? 'Partial' : 'Unpaid');
@@ -8517,7 +8636,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 const balance = Math.max(0, Math.round((amount - downpayment + Number.EPSILON) * 100) / 100);
                 const status = balance <= 0 ? 'Paid' : (downpayment > 0 ? 'Partial' : 'Unpaid');
                 const items = Array.isArray(ord.items) && ord.items.length > 0
-                    ? ord.items.map(i => ({ name: i.name, qty: Number(i.qty) || 1, price: Number(i.price || (amount / (Number(i.qty) || 1))) }))
+                    ? ord.items.map(i => ({ name: i.name, qty: Number(i.qty) || 1, price: Number(i.price ?? (amount / (Number(i.qty) || 1))) }))
                     : [{ name: ord.product.replace(/^\d+x\s*/i, ''), qty: 1, price: amount }];
 
                 const custDetails = getCustomerDetailsObject(ord.customer, ord.customerId || '');
@@ -8535,6 +8654,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     address: custDetails.address,
                     items,
                     amount,
+                    ...discountFields(savedDiscount(ord)),
                     downpayment,
                     balance,
                     status,
@@ -8705,6 +8825,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
         function openInvoiceModal(editId = null) {
             editingInvoiceId = editId;
             const existing = editId ? appState.invoices.find(i => i.id === editId) : null;
+            const linkedSource=existing?.orderId?appState.orders.find(o=>o.id===existing.orderId):null;
 
             if (existing && Array.isArray(existing.items) && existing.items.length > 0) {
                 invoiceModalItems = existing.items.map(i => ({
@@ -8780,15 +8901,17 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
                             <label class="block font-bold uppercase text-slate-600">Invoice Line Items (Qty • Product • Unit Price)</label>
-                            <button type="button" onclick="addInvoiceModalItemRow()" class="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-600 font-bold text-[11px]">+ Add Line</button>
+                            <button type="button" id="inv-add-line" onclick="addInvoiceModalItemRow()" class="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-600 font-bold text-[11px]">+ Add Line</button>
                         </div>
                         <div id="inv-items-container" class="space-y-2"></div>
                     </div>
 
-                    <div class="two-col-grid pt-2 border-t border-slate-100">
+                    ${discountForm('inv',existing,'amount')}
+                    <p id="inv-linked-discount-note" class="hidden text-[10px] text-brand-600 font-semibold">Linked order pricing and discounts are inherited. Edit the order to change them.</p>
+                    <div class="two-col-grid">
                         <div>
                             <label class="block font-bold uppercase text-slate-600 mb-1">Total Amount (₱)</label>
-                            <input type="number" step="0.01" id="inv-amount" required value="${existing ? Number(existing.amount).toFixed(2) : '0.00'}" oninput="updateInvoiceModalBalancePreview()" class="w-full px-3 py-2 border rounded-xl outline-none font-extrabold text-slate-900 bg-slate-50">
+                            <input type="number" step="0.01" id="inv-amount" readonly required value="${existing ? Number(existing.amount).toFixed(2) : '0.00'}" oninput="updateInvoiceModalBalancePreview()" class="w-full px-3 py-2 border rounded-xl outline-none font-extrabold text-slate-900 bg-slate-50">
                         </div>
                         <div>
                             <label class="block font-bold uppercase text-slate-600 mb-1">Total Payment Received (₱)</label>
@@ -8812,7 +8935,12 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     </div>
                 </form>
             `;
-            renderInvoiceModalItemRows();
+            if(linkedSource){
+                invoiceModalItems=Array.isArray(linkedSource.items)&&linkedSource.items.length?linkedSource.items.map(i=>({name:i.name,qty:Number(i.qty)||1,price:Number(i.price||0)})):[{name:linkedSource.product,qty:1,price:Number(linkedSource.total||0)}];
+                setInvoiceDiscountFromOrder(linkedSource);
+            }
+            renderInvoiceModalItemRows(true);
+            lockLinkedInvoicePricing();
             const invCustInp = document.getElementById('inv-cust-name');
             attachLiveSearch(
                 invCustInp,
@@ -8837,7 +8965,13 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
         function importOrderIntoInvoiceModal(orderId) {
             const ord = appState.orders.find(o => o.id === orderId);
-            if (!ord) return;
+            if (!ord){
+                const prior=editingInvoiceId?appState.invoices.find(i=>i.id===editingInvoiceId):null;
+                if(prior?.orderId){document.getElementById('inv-import-order').value=prior.orderId;alert('An existing linked receipt cannot be detached here.');return;}
+                lockLinkedInvoicePricing();return;
+            }
+            const prior=editingInvoiceId?appState.invoices.find(i=>i.id===editingInvoiceId):null;
+            if(prior?.orderId&&prior.orderId!==ord.id){document.getElementById('inv-import-order').value=prior.orderId;alert('An existing linked receipt cannot be reassigned here.');return;}
             const details = getCustomerDetailsObject(ord.customer, ord.customerId || '');
             document.getElementById('inv-cust-name').value = ord.customer || '';
             document.getElementById('inv-cust-phone').value = details.phone || '';
@@ -8849,18 +8983,19 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 invoiceModalItems = ord.items.map(i => ({
                     name: i.name || '',
                     qty: Number(i.qty) || 1,
-                    price: Number(i.price || (Number(ord.total || 0) / (Number(i.qty) || 1)))
+                    price: Number(i.price ?? (Number(ord.total || 0) / (Number(i.qty) || 1)))
                 }));
             } else {
                 invoiceModalItems = [{ name: ord.product.replace(/^\d+x\s*/i, ''), qty: 1, price: Number(ord.total || 0) }];
             }
-            renderInvoiceModalItemRows();
-            document.getElementById('inv-amount').value = Number(ord.total || 0).toFixed(2);
+            setInvoiceDiscountFromOrder(ord);
+            renderInvoiceModalItemRows(true);
+            lockLinkedInvoicePricing();
             document.getElementById('inv-downpayment').value = Number(ord.status === 'Completed' ? ord.total : (ord.deposit || 0)).toFixed(2);
             updateInvoiceModalBalancePreview();
         }
 
-        function renderInvoiceModalItemRows() {
+        function renderInvoiceModalItemRows(preserveSubtotal=false) {
             const wrap = document.getElementById('inv-items-container');
             if (!wrap) return;
             wrap.innerHTML = invoiceModalItems.map((item, idx) => `
@@ -8893,7 +9028,8 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     }
                 );
             });
-            recalcInvoiceItemsTotal();
+            recalcInvoiceItemsTotal(preserveSubtotal);
+            lockLinkedInvoicePricing();
         }
 
         function addInvoiceModalItemRow() {
@@ -8919,13 +9055,10 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             recalcInvoiceItemsTotal();
         }
 
-        function recalcInvoiceItemsTotal() {
-            const sum = invoiceModalItems.reduce((acc, it) => acc + (Number(it.qty || 1) * Number(it.price || 0)), 0);
-            const amtEl = document.getElementById('inv-amount');
-            if (amtEl && sum > 0) {
-                amtEl.value = sum.toFixed(2);
-            }
-            updateInvoiceModalBalancePreview();
+        function recalcInvoiceItemsTotal(preserveSubtotal=false) {
+            const sub=document.getElementById('inv-subtotal');
+            if(sub&&!preserveSubtotal&&!document.getElementById('inv-import-order')?.value)sub.value=discountLineSum(invoiceModalItems).toFixed(2);
+            refreshDiscountForm('inv');
         }
 
         function updateInvoiceModalBalancePreview() {
@@ -8946,7 +9079,9 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const customer = (document.getElementById('inv-cust-name')?.value || '').trim();
             const phone = (document.getElementById('inv-cust-phone')?.value || '').trim();
             const address = (document.getElementById('inv-cust-address')?.value || '').trim();
-            const amount = Number(document.getElementById('inv-amount')?.value || 0);
+            const pricing=readDiscountForm('inv');
+            if(pricing.error){alert(pricing.error);return;}
+            const amount=pricing.total;
             const downpayment = Number(document.getElementById('inv-downpayment')?.value || 0);
             const paymentDate = downpayment > 0 ? paymentDateInput : '';
             const balance = Math.max(0, Math.round((amount - downpayment + Number.EPSILON) * 100) / 100);
@@ -8962,6 +9097,16 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const orderNo = linkedOrd ? formatOrderNo(linkedOrd) : '';
             if(linkedOrd&&orderFundTotal(linkedOrd.id)>fundCents(linkedOrd.status==='Completed'?linkedOrd.total:downpayment)){alert('This invoice would reduce an allocated order downpayment. Edit the order downpayment first so its finance allocation can be adjusted.');return;}
             const previousInvoice = editingInvoiceId ? appState.invoices.find(i => i.id === editingInvoiceId) : null;
+            if(!Number.isFinite(downpayment)||downpayment<0||fundCents(downpayment)>fundCents(amount)){alert('Payment must be between zero and the discounted total.');return;}
+            if(pricing.discountAmount>0&&fundCents(pricing.subtotal)!==fundCents(discountLineSum(cleanItems))){alert('For a discounted invoice, the subtotal must equal the sum of its line items.');return;}
+            if(previousInvoice&&fundCents(previousInvoice.downpayment)>fundCents(amount)){alert('The total is below payments already received. Correct the payment explicitly before reducing the total.');return;}
+            if(linkedOrderId&&!linkedOrd){alert('The linked order no longer exists.');return;}
+            if(previousInvoice?.orderId&&previousInvoice.orderId!==linkedOrderId){alert('This receipt must remain linked to its original order.');return;}
+            if(linkedOrd){
+                const expected=savedDiscount(linkedOrd);
+                if(fundCents(amount)!==fundCents(expected.total)||fundCents(pricing.subtotal)!==fundCents(expected.subtotal)||fundCents(pricing.discountAmount)!==fundCents(expected.discountAmount)||pricing.discountType!==expected.discountType||pricing.discountValue!==expected.discountValue){alert('Order pricing has changed. Reopen the invoice or edit the order first.');return;}
+                if(linkedOrd.status==='Completed'&&fundCents(downpayment)!==fundCents(amount)){alert('A completed order must remain fully paid.');return;}
+            }
             let customerRecord = findCustomerByName(customer);
             if (!customerRecord && customer) {
                 customerRecord = {
@@ -8996,6 +9141,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     existing.address = address;
                     existing.items = cleanItems;
                     existing.amount = amount;
+                    Object.assign(existing,discountFields(pricing));
                     existing.downpayment = downpayment;
                     existing.balance = balance;
                     existing.status = status;
@@ -9017,6 +9163,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     address,
                     items: cleanItems,
                     amount,
+                    ...discountFields(pricing),
                     downpayment,
                     balance,
                     status,
@@ -9183,7 +9330,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const statusLabel = balance <= 0 ? 'PAID' : (downpayment > 0 ? 'PARTIAL' : 'UNPAID');
             const items = Array.isArray(inv.items) && inv.items.length > 0
                 ? inv.items
-                : [{ name: 'Custom Order', qty: 1, price: amount }];
+                : [{ name: 'Custom Order', qty: 1, price: savedDiscount(inv,'amount').subtotal }];
 
             const rs = appState.receiptSettings || {};
             const studioContact = rs.studioContact || 'Angeles, Pampanga';
@@ -9234,7 +9381,8 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const wrappedFooterNote = wrapCanvasText(mCtx, footerNote, width - 80);
 
             const footerBlockHeight = (wrappedPayDetails.length * 15) + (wrappedFooterNote.length * 15) + 35;
-            const height = Math.max(620, 340 + billBoxH + totalItemsHeight + footerBlockHeight);
+            const receiptDiscount=savedDiscount(inv,'amount');
+            const height = Math.max(620, 340 + billBoxH + totalItemsHeight + footerBlockHeight)+(receiptDiscount.discountAmount>0?44:0);
 
             const canvas = document.createElement('canvas');
             canvas.width = width * scale;
@@ -9437,6 +9585,10 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
             // Totals Section
             let totY = rowY + 24;
+            if(receiptDiscount.discountAmount>0){
+                ctx.font='600 12px Inter, sans-serif';ctx.fillStyle='#475569';ctx.textAlign='left';ctx.fillText('Subtotal:',32,totY);drawReceiptMoney(receiptDiscount.subtotal,totalCenterX,totY);totY+=22;
+                ctx.fillStyle='#be123c';ctx.textAlign='left';ctx.fillText(discountLabel(receiptDiscount)+':',32,totY);drawReceiptMoney(receiptDiscount.discountAmount,totalCenterX,totY,true);totY+=22;
+            }
             ctx.textAlign = 'left';
             ctx.font = '600 12px Inter, sans-serif';
             ctx.fillStyle = '#475569';
@@ -9683,7 +9835,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 const statusLabel = balance <= 0 ? 'PAID' : (downpayment > 0 ? 'PARTIAL' : 'UNPAID');
                 const items = Array.isArray(inv.items) && inv.items.length > 0
                     ? inv.items
-                    : [{ name: 'Custom Order', qty: 1, price: amount }];
+                    : [{ name: 'Custom Order', qty: 1, price: savedDiscount(inv,'amount').subtotal }];
                 const rs = appState.receiptSettings || {};
                 const studioContact = rs.studioContact || 'Angeles, Pampanga';
                 const facebookPage = rs.facebookPage || '';
@@ -9928,6 +10080,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             </tbody>
         </table>
         <div class="totals">
+            ${receiptDiscountRows(inv,true)}
             <div class="totals-row">
                 <span>Total Amount:</span>
                 <strong>${receiptMoneyMarkup(amount)}</strong>
@@ -9986,7 +10139,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
             const items = Array.isArray(inv.items) && inv.items.length > 0
                 ? inv.items
-                : [{ name: 'Custom Order', qty: 1, price: amount }];
+                : [{ name: 'Custom Order', qty: 1, price: savedDiscount(inv,'amount').subtotal }];
 
             const rs = appState.receiptSettings || {};
             const studioContact = rs.studioContact || 'Angeles, Pampanga';
@@ -10097,6 +10250,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     </div>
 
                     <div class="space-y-1.5 pt-1 text-xs">
+                        ${receiptDiscountRows(inv)}
                         <div class="flex justify-between text-slate-600 receipt-total-row">
                             <span class="font-semibold">Total Amount:</span>
                             <span class="font-bold text-slate-900">${receiptMoneyMarkup(amount)}</span>
