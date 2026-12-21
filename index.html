@@ -3711,7 +3711,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
         let orderModalMaterials = [];
         let orderModalOtherMaterials = [];
         let orderModalInkRows = [];
-        let orderModalMaterialsCustomized = false;
         let orderModalOtherMaterialsCustomized = false;
         let invoiceModalItems = [];
         let editingOrderId = null;
@@ -6072,43 +6071,105 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             document.getElementById('modal-backdrop').classList.remove('hidden');
         }
 
-        function computeMaterialsForOrderItems(items, customMats = [], useCustom = false) {
-            const map = {};
-            // 1. If the user specified searchable raw materials in orderModalMaterials, use those
-            if (useCustom || (Array.isArray(customMats) && customMats.length > 0)) {
-                customMats.forEach(cm => {
-                    if (!(cm.name || '').trim() && !cm.invId) return;
-                    const inv = findInventoryForMaterial(cm);
-                    if (inv) {
-                        if (!map[inv.id]) {
-                            map[inv.id] = { invId: inv.id, name: inv.name, qty: 0, unit: inv.unit || 'Pcs', unitCost: Number(inv.cost || 0) };
-                        }
-                        map[inv.id].qty += Math.max(1, Number(cm.qty) || 1);
-                    }
-                });
-                return Object.values(map);
-            }
+        function rawMaterialRow(inv) {
+            return { invId: inv.id, name: inv.name, unit: inv.unit || 'Pcs',
+                unitCost: Number(inv.cost || 0), qty: 0, usageRates: [] };
+        }
 
-            // 2. Otherwise compute from product presets if linked
-            items.forEach(row => {
-                const rawName = (row.name || '').trim().toLowerCase();
-                if (!rawName) return;
-                const q = Math.max(1, Number(row.qty) || 1);
-
-                const prod = findProductForOrderItem(row);
-                if (prod && Array.isArray(prod.materials) && prod.materials.length > 0) {
-                    prod.materials.forEach(m => {
-                        const inv = findInventoryForMaterial(m);
-                        if (inv) {
-                            if (!map[inv.id]) {
-                                map[inv.id] = { invId: inv.id, name: inv.name, qty: 0, unit: inv.unit || 'Pcs', unitCost: Number(inv.cost || 0) };
-                            }
-                            map[inv.id].qty += Number(m.qty || 1) * q;
-                        }
-                    });
+        function addProductMaterialRates(rows, product) {
+            for (const recipe of Array.isArray(product.materials) ? product.materials : []) {
+                const inv = findInventoryForMaterial(recipe);
+                const perUnit = Number(recipe.qty ?? 1);
+                if (!inv || !Number.isFinite(perUnit) || perUnit <= 0) continue;
+                let row = rows.find(material => material.invId === inv.id);
+                if (!row) {
+                    row = rawMaterialRow(inv);
+                    rows.push(row);
                 }
-            });
-            return Object.values(map);
+                // A manually assigned order-wide rate already covers this product.
+                if (row.usageRates.some(rate => !rate.productId)) continue;
+                const rate = row.usageRates.find(rate => rate.productId === product.id);
+                if (rate) rate.perUnit += perUnit;
+                else row.usageRates.push({ productId: product.id, perUnit });
+            }
+        }
+
+        function orderMaterialPresets(items) {
+            const rows = [];
+            const products = new Set(items.map(findProductForOrderItem).filter(Boolean));
+            for (const product of products) addProductMaterialRates(rows, product);
+            return rows;
+        }
+
+        function orderMaterialUnitCounts(items) {
+            const counts = new Map();
+            let total = 0;
+            for (const item of items) {
+                if (!String(item.name || '').trim()) continue;
+                const qty = Math.max(1, Number(item.qty) || 1);
+                total += qty;
+                if (item.productId) counts.set(item.productId, (counts.get(item.productId) || 0) + qty);
+            }
+            // The empty key applies to all finished units, including custom products.
+            counts.set('', total || 1);
+            return counts;
+        }
+
+        function orderRawRequirement(row, counts) {
+            return row.usageRates.reduce((sum, rate) => sum + rate.perUnit * (counts.get(rate.productId) || 0), 0);
+        }
+
+        function plannedRawQuantity(row, counts) {
+            const needed = orderRawRequirement(row, counts);
+            if (needed <= 0) return 0;
+            if (materialWasteAllowsFractions(row.unit) || row.fractionalUsage) return Math.max(0.00001, Number(needed.toFixed(5)));
+            return Math.max(1, Math.ceil(Number(needed.toFixed(8))));
+        }
+
+        function setOrderRawQuantity(row, qty, counts) {
+            const requirement = orderRawRequirement(row, counts);
+            // Preserve the relative contributions of products that share this material.
+            row.usageRates = requirement > 0
+                ? row.usageRates.map(rate => ({ ...rate, perUnit: rate.perUnit * qty / requirement }))
+                : [{ productId: '', perUnit: qty / counts.get('') }];
+            row.qty = qty;
+        }
+
+        function loadOrderRawMaterials(savedRows, items) {
+            const counts = orderMaterialUnitCounts(items);
+            const presets = orderMaterialPresets(items);
+            const rows = new Map();
+            for (const saved of Array.isArray(savedRows) ? savedRows : []) {
+                const inv = findInventoryForMaterial(saved);
+                const qty = materialQtyForCurrentStock(saved, inv);
+                if (!Number.isFinite(qty) || qty <= 0) continue;
+                const id = inv?.id || saved.invId || '';
+                const key = id || normalizeLinkText(saved.name);
+                if (rows.has(key)) {
+                    const row = rows.get(key);
+                    row.qty += qty;
+                    row.usageRates = [];
+                    continue;
+                }
+                const rates = Array.isArray(saved.usageRates) ? saved.usageRates : [];
+                rows.set(key, {
+                    invId: id, name: inv?.name || saved.name || '', qty,
+                    unit: inv?.unit || saved.unit || 'Pcs', unitCost: Number(inv?.cost ?? saved.unitCost ?? 0),
+                    ...(saved.fractionalUsage === true ? { fractionalUsage: true } : {}),
+                    usageRates: rates.filter(rate => rate && counts.has(rate.productId) && Number.isFinite(rate.perUnit) && rate.perUnit > 0)
+                        .map(rate => ({ productId: rate.productId, perUnit: materialQtyForCurrentStock({ qty: rate.perUnit, unit: saved.unit }, inv) }))
+                });
+            }
+            for (const row of rows.values()) {
+                // Preserve fractional consumption already recorded by an older order.
+                if (!Number.isInteger(row.qty) && !materialWasteAllowsFractions(row.unit)) row.fractionalUsage = true;
+                // Older orders stored only totals. Use their actual usage, weighting shared
+                // materials by the recipes of the products on this particular order.
+                if (!row.usageRates.length) row.usageRates = presets.find(p => p.invId === row.invId)?.usageRates || [];
+                // Keep the original rate across saves, even when a whole sheet was rounded up.
+                if (!row.usageRates.length || plannedRawQuantity(row, counts) !== row.qty) setOrderRawQuantity(row, row.qty, counts);
+            }
+            return [...rows.values()];
         }
 
         // Keep the order's deposit amount and percentage linked without changing saved data schema.
@@ -6171,8 +6232,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
         function updateDiscountCostWarning(){
             const msg=document.getElementById('ord-discount-cost-warning');if(!msg)return;
             const d=readDiscountForm('ord');
-            const mats=computeMaterialsForOrderItems(orderModalItems,orderModalMaterials,true);
-            const cost=orderCompletionCogs({materialsUsed:mats,otherMaterialsUsed:orderModalOtherMaterials,inkCostsUsed:orderModalInkRows});
+            const cost=orderCompletionCogs({materialsUsed:orderModalMaterials,otherMaterialsUsed:orderModalOtherMaterials,inkCostsUsed:orderModalInkRows});
             const show=!d.error&&d.discountAmount>0&&d.total<Math.round(cost*100)/100;
             msg.classList.toggle('hidden',!show);msg.textContent=show?'Warning: discounted total is below estimated production cost.':'';
         }
@@ -6292,19 +6352,15 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     price: Number(i.price || 0)
                 }));
             } else if (template) {
-                orderModalItems = [{ name: template.product.replace(/^\d+x\s*/i, ''), qty: 1, price: Number(template.total || 0) }];
+                const line = orderProgressRows(template)[0];
+                const qty = line.total || 1;
+                const productId = findProductForOrderItem(line)?.id || '';
+                orderModalItems = [{ name: line.name, productId, qty, price: Number((savedDiscount(template).subtotal / qty).toFixed(2)) }];
             } else {
                 orderModalItems = [{ name: '', qty: 1, price: 0 }];
             }
 
-            // No prefilled materials on new orders; only load existing materials if editing an existing order
-            if (template && Array.isArray(template.materialsUsed) && template.materialsUsed.length > 0) {
-                orderModalMaterials = template.materialsUsed.map(m => ({ invId: m.invId || '', name: m.name || '', qty: materialQtyForCurrentStock(m, findInventoryForMaterial(m)) || 1 }));
-            } else {
-                orderModalMaterials = [];
-            }
-
-            orderModalMaterialsCustomized = !!template;
+            orderModalMaterials = loadOrderRawMaterials(template?.materialsUsed, orderModalItems);
             orderModalOtherMaterialsCustomized = !!template;
             orderModalOtherMaterials = template
                 ? (Array.isArray(template.otherMaterialsUsed) ? template.otherMaterialsUsed.map(row=>({
@@ -6524,7 +6580,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
         function addOrderModalItemRow() {
             orderModalItems.push({ name: '', productId: '', qty: 1, price: 0 });
-            syncPresetMaterialsIntoOrderModal();
             syncPresetOtherMaterialsIntoOrderModal();
             syncOrderInkRowsFromItems();
             renderOrderModalItemRows();
@@ -6535,7 +6590,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 .map(row=>({...row,itemIndex:row.itemIndex>idx?row.itemIndex-1:row.itemIndex}));
             orderModalOtherMaterials=orderModalOtherMaterials.filter(row=>row.itemIndex!==idx);
             orderModalOtherMaterials.forEach(row=>{if(Number.isInteger(row.itemIndex) && row.itemIndex>idx)row.itemIndex--;});
-            syncPresetMaterialsIntoOrderModal();
+            updateOrderRawMaterials();
             syncPresetOtherMaterialsIntoOrderModal();
             syncOrderInkRowsFromItems();
             renderOrderModalItemRows();
@@ -6583,8 +6638,9 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             if(!inv)return;
             const existing=orderModalMaterials.findIndex(m=>String(m.invId)===String(inv.id)||((m.name||'').trim()&&normalizeLinkText(m.name)===normalizeLinkText(inv.name)));
             if(existing<0){
-                orderModalMaterialsCustomized=true;
-                orderModalMaterials.push({invId:inv.id,name:inv.name,qty:1});
+                const row = orderMaterialPresets(orderModalItems).find(material => material.invId === inv.id) || rawMaterialRow(inv);
+                setOrderRawQuantity(row, 1, orderMaterialUnitCounts(orderModalItems));
+                orderModalMaterials.push(row);
                 renderOrderModalMaterialRows();
             }
             toggleOrderMaterialPicker(false);
@@ -6603,36 +6659,32 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 wrap.innerHTML=orderModalMaterials.map((m,idx)=>`
                     <div class="flex items-center gap-1.5 px-1.5 py-1 border border-slate-100 rounded-lg bg-slate-50/50 min-w-0">
                         <span class="flex-1 min-w-0 text-[11px] font-medium text-slate-700 break-words" title="${safeDisplay(m.name||'')}">${safeDisplay(m.name||'Unnamed material')}</span>
-                        <input type="number" min="1" step="1" id="ord-material-qty-${idx}" value="${Math.max(1,Number(m.qty)||1)}" oninput="onOrderModalMaterialChange(${idx}, 'qty', this.value)" class="w-[66px] min-w-0 px-1.5 py-1.5 border rounded-lg text-center font-bold text-[11px] outline-none" aria-label="Quantity for ${safeDisplay(m.name||'material')}">
-                        <button type="button" onclick="orderModalMaterialsCustomized=true;orderModalMaterials.splice(${idx},1);renderOrderModalMaterialRows();" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0" aria-label="Remove ${safeDisplay(m.name||'material')}"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
+                        <input type="number" ${materialWasteAllowsFractions(m.unit) || m.fractionalUsage ? 'min="0.00001" step="any"' : 'min="1" step="1"'} required id="ord-material-qty-${idx}" value="${m.qty}" oninput="onOrderRawQuantityInput(${idx}, this.valueAsNumber)" class="w-[66px] min-w-0 px-1.5 py-1.5 border rounded-lg text-center font-bold text-[11px] outline-none" aria-label="Quantity for ${safeDisplay(m.name||'material')}">
+                        <button type="button" onclick="orderModalMaterials.splice(${idx},1);renderOrderModalMaterialRows();" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0" aria-label="Remove ${safeDisplay(m.name||'material')}"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
                     </div>`).join('');
             }
-            recalcOrderModalTotal();
-            renderOrderCostPreview();
+            recalcOrderModalTotal(true);
         }
 
-        function onOrderModalMaterialChange(idx, field, val) {
-            if (!orderModalMaterials[idx]) return;
-            orderModalMaterialsCustomized = true;
-            if (field === 'name') {
-                orderModalMaterials[idx].name = val;
-                const matchedInv = appState.inventory.find(i => (i.name || '').trim().toLowerCase() === val.trim().toLowerCase());
-                orderModalMaterials[idx].invId = matchedInv ? matchedInv.id : '';
-            } else if (field === 'qty') {
-                orderModalMaterials[idx].qty = Math.max(1, Number(val) || 1);
+        function onOrderRawQuantityInput(idx, qty) {
+            if (!Number.isFinite(qty) || qty <= 0) return;
+            setOrderRawQuantity(orderModalMaterials[idx], qty, orderMaterialUnitCounts(orderModalItems));
+            recalcOrderModalTotal(true);
+        }
+
+        function updateOrderRawMaterials(addedProduct = null) {
+            const counts = orderMaterialUnitCounts(orderModalItems);
+            if (addedProduct) addProductMaterialRates(orderModalMaterials, addedProduct);
+            for (const row of orderModalMaterials) {
+                row.usageRates = row.usageRates.filter(rate => counts.has(rate.productId));
+                row.qty = plannedRawQuantity(row, counts);
             }
-            recalcOrderModalTotal();
-        }
-
-        function syncPresetMaterialsIntoOrderModal() {
-            if (orderModalMaterialsCustomized) return;
-            const presetMats = computeMaterialsForOrderItems(orderModalItems, []);
-            orderModalMaterials = presetMats.map(pm => ({invId:pm.invId,name:pm.name,qty:pm.qty}));
+            orderModalMaterials = orderModalMaterials.filter(row => row.usageRates.length);
             renderOrderModalMaterialRows();
         }
         function restoreOrderMaterialsPreset() {
-            orderModalMaterialsCustomized = false;
-            syncPresetMaterialsIntoOrderModal();
+            orderModalMaterials = orderMaterialPresets(orderModalItems);
+            updateOrderRawMaterials();
         }
         function syncPresetOtherMaterialsIntoOrderModal() {
             if(orderModalOtherMaterialsCustomized)return;
@@ -6791,8 +6843,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             if(rawTabCount)rawTabCount.textContent=rawN;
             if(otherTabCount)otherTabCount.textContent=otherN;
             if(!costBox)return;
-            const mats=computeMaterialsForOrderItems(orderModalItems,orderModalMaterials,true);
-            const stock=mats.reduce((sum,m)=>sum+Math.max(0,Number(m.qty)||0)*Math.max(0,Number(m.unitCost)||0),0);
+            const stock=orderModalMaterials.reduce((sum,m)=>sum+Math.max(0,Number(m.qty)||0)*Math.max(0,Number(m.unitCost)||0),0);
             const other=orderModalOtherMaterials.reduce((sum,m)=>sum+Math.max(0,Number(m.qty)||0)*Math.max(0,Number(m.unitCost)||0),0);
             const total=stock+other+ink;
             const quickTotal=document.getElementById('ord-costs-quick-total');
@@ -6827,38 +6878,35 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     () => appState.products.map(p => ({ label: p.name, sub: `₱${groupThousands(Number(p.price).toFixed(2))}`, raw: p })),
                     (picked) => {
                         inp.value = picked.label;
-                        orderModalItems[idx].name = picked.label;
-                        orderModalItems[idx].productId = picked.raw.id;
-                        orderModalItems[idx].price = Number(picked.raw.price || 0);
-                        const priceEl = document.getElementById(`ord-item-price-${idx}`);
-                        if (priceEl) priceEl.value = orderModalItems[idx].price;
-                        syncPresetMaterialsIntoOrderModal();
-                        syncPresetOtherMaterialsIntoOrderModal();
-                        syncOrderInkRowsFromItems(idx);
-                        recalcOrderModalTotal();
+                        onOrderModalItemChange(idx, 'name', picked.label, picked.raw);
                     }
                 );
             });
             recalcOrderModalTotal(preserveSubtotal);
         }
 
-        function onOrderModalItemChange(idx, field, val) {
+        function onOrderModalItemChange(idx, field, val, pickedProduct = null) {
             if (!orderModalItems[idx]) return;
             if (field === 'name') {
+                const previousId = orderModalItems[idx].productId;
+                const wasNamed = Boolean(String(orderModalItems[idx].name || '').trim());
                 orderModalItems[idx].name = val;
-                const prod = appState.products.find(p => normalizeLinkText(p.name) === normalizeLinkText(val));
+                const prod = pickedProduct || appState.products.find(p => normalizeLinkText(p.name) === normalizeLinkText(val));
                 orderModalItems[idx].productId = prod ? prod.id : '';
+                if (previousId !== orderModalItems[idx].productId || wasNamed !== Boolean(val.trim())) {
+                    const firstLineForProduct = prod && !orderModalItems.some((item, i) => i !== idx && item.productId === prod.id);
+                    updateOrderRawMaterials(firstLineForProduct ? prod : null);
+                }
                 if (prod) {
                     orderModalItems[idx].price = Number(prod.price);
                     const priceEl = document.getElementById(`ord-item-price-${idx}`);
                     if (priceEl) priceEl.value = orderModalItems[idx].price;
-                    syncPresetMaterialsIntoOrderModal();
                     syncPresetOtherMaterialsIntoOrderModal();
                 }
                 syncOrderInkRowsFromItems(idx);
             } else if (field === 'qty') {
                 orderModalItems[idx].qty = Math.max(1, Number(val) || 1);
-                syncPresetMaterialsIntoOrderModal();
+                updateOrderRawMaterials();
                 syncPresetOtherMaterialsIntoOrderModal();
                 if(orderModalOtherMaterialsCustomized)updateOrderOtherMaterialsForQuantity();
                 syncOrderInkRowsFromItems();
@@ -6873,7 +6921,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             if (subtotalInput && !preserveSubtotal) subtotalInput.value = discountLineSum(orderModalItems).toFixed(2);
             refreshDiscountForm('ord',!preserveSubtotal);
 
-            const reqMats = computeMaterialsForOrderItems(orderModalItems, orderModalMaterials, true);
+            const reqMats = orderModalMaterials;
             const noticeEl = document.getElementById('ord-shortage-notice');
             renderOrderCostPreview();
             if (!noticeEl) return;
@@ -6888,9 +6936,8 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const prevReservedMap = {};
             if (existingOrd && Array.isArray(existingOrd.materialsUsed)) {
                 existingOrd.materialsUsed.forEach(pm => {
-                    const previousInv=appState.inventory.find(i=>String(i.id)===String(pm.invId));
-                    const qty=previousInv ? materialQtyForCurrentStock(pm, previousInv) : Number(pm.qty||0);
-                    prevReservedMap[pm.invId]=(prevReservedMap[pm.invId]||0)+qty;
+                    const previousInv = findInventoryForMaterial(pm);
+                    if (previousInv) prevReservedMap[previousInv.id] = (prevReservedMap[previousInv.id] || 0) + materialQtyForCurrentStock(pm, previousInv);
                 });
             }
 
@@ -6941,8 +6988,9 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
         }
 
-                function handleSaveOrder(e) {
+        function handleSaveOrder(e) {
             e.preventDefault();
+            if (document.getElementById('modal-backdrop').classList.contains('hidden')) return;
             const customer = document.getElementById('ord-customer').value.trim();
             const date = document.getElementById('ord-date').value;
             const targetDate = document.getElementById('ord-target-date').value;
@@ -6970,6 +7018,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
 
             const fundExisting=editingOrderId?appState.orders.find(o=>o.id===editingOrderId):null;
             if(editingOrderId&&!fundExisting){alert('This order is no longer available. Reopen the order list.');return;}
+            if(fundExisting?.status === 'Completed'){alert('This order has already been completed. Reopen the order list.');return;}
             if(pricing.discountAmount>0 && fundCents(pricing.subtotal)!==fundCents(discountLineSum(cleanItems))){alert('For a discounted order, the subtotal must equal the sum of the line items. Adjust item prices or quantities first.');return;}
             if(fundExisting&&fundCents(fundExisting.deposit)>fundCents(total)){alert('The new total is below payments already received. Correct or refund the payment explicitly before reducing the total.');return;}
             if(!Number.isFinite(deposit)||deposit<0||fundCents(deposit)>fundCents(total)){alert('Downpayment must be between zero and the order total.');return;}
@@ -6978,8 +7027,9 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const orderFundPlan=planOrderFundChange(fundExisting,deposit,paymentAccount,includeOld);
             if(orderFundPlan.error){alert(orderFundPlan.error);return;}
             const productSummary = cleanItems.map(i => `${i.qty}x ${i.name}`).join(', ');
-            const newMaterialsUsed = computeMaterialsForOrderItems(cleanItems, orderModalMaterials, true);
-            if(!confirmInventoryShortages(newMaterialsUsed,fundExisting?.materialsUsed||[])) return;
+            const newMaterialsUsed = orderModalMaterials.map(row => ({ ...row, usageRates: row.usageRates.map(rate => ({ ...rate })) }));
+            const stockChanges = orderMaterialStockChanges(fundExisting?.materialsUsed || [], newMaterialsUsed);
+            if (!confirmInventoryShortages(stockChanges)) return;
             const newOtherMaterialsUsed = [];
             for(const row of orderModalOtherMaterials){
                 const name=String(row.name||'').trim();
@@ -7035,21 +7085,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                 const existingOrd = appState.orders.find(o => o.id === editingOrderId);
                 if (existingOrd) {
                     const oldSummary = existingOrd.product;
-                    const previousMaterialStocks=new Map(appState.inventory.map(item=>[item.id,Number(item.stock||0)]));
-                    // Return old materials first, then deduct new materials
-                    (existingOrd.materialsUsed || []).forEach(oldM => {
-                        const inv = appState.inventory.find(i => i.id === oldM.invId);
-                        if (inv) inv.stock = Number(inv.stock) + materialQtyForCurrentStock(oldM, inv);
-                    });
-                    newMaterialsUsed.forEach(newM => {
-                        const inv = appState.inventory.find(i => i.id === newM.invId);
-                        if (inv) {
-                            const before = Number(inv.stock);
-                            inv.stock = before - Number(newM.qty);
-                            logActivity('Inventory', `Adjusted Stock (${inv.name})`, `${before} → ${inv.stock} ${inv.unit} (Order Edit: ${customer})`);
-                        }
-                    });
-
                     existingOrd.customer = customer;
                     existingOrd.customerId = customerId;
                     existingOrd.date = date;
@@ -7067,10 +7102,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
                     existingOrd.remarks = remarks;
 
                     const ordNo = formatOrderNo(existingOrd);
-                    appState.inventory.forEach(inv=>{
-                        const before=previousMaterialStocks.get(inv.id),after=Number(inv.stock||0);
-                        if(before!==after)recordInventoryMovement(inv,'Order Edited',after-before,before,after,{orderId:existingOrd.id,orderNo:ordNo,customer,note:'Net material change after editing order'});
-                    });
+                    applyOrderMaterialStockChanges(existingOrd, stockChanges, true);
                     logActivity('Orders', `Updated Order (${ordNo})`, `${customer}: ${oldSummary} → ${productSummary} (₱${groupThousands(total.toFixed(2))})`);
                     syncOrderChangesToLinkedInvoice(existingOrd);
                     applyOrderFundChange(existingOrd,orderFundPlan);
@@ -7082,16 +7114,6 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             }
 
             const newOrdNo = getNextOrderId();
-
-            // Deduct materials for brand-new order
-            newMaterialsUsed.forEach(m => {
-                const inv = appState.inventory.find(i => i.id === m.invId);
-                if (inv) {
-                    const before = Number(inv.stock);
-                    inv.stock = before - Number(m.qty);
-                    logActivity('Inventory', `Deducted ${m.qty} ${inv.unit} of ${inv.name}`, `Stock: ${before} → ${inv.stock} ${inv.unit} (${newOrdNo}: ${customer})`);
-                }
-            });
 
             const newOrd = {
                 id: 'ord-' + Date.now(),
@@ -7120,10 +7142,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             };
             appState.orders.unshift(newOrd);
             applyOrderFundChange(newOrd,orderFundPlan);
-            newMaterialsUsed.forEach(m=>{
-                const inv=appState.inventory.find(i=>i.id===m.invId);
-                if(inv)recordInventoryMovement(inv,'Order Material Used',-Number(m.qty||0),Number(inv.stock)+Number(m.qty||0),Number(inv.stock),{orderId:newOrd.id,orderNo:newOrdNo,customer});
-            });
+            applyOrderMaterialStockChanges(newOrd, stockChanges, false);
             logActivity('Orders', sourceOrder
                 ? `Reordered ${formatOrderNo(sourceOrder)} → ${newOrd.orderNo}`
                 : `Created New Order (${newOrd.orderNo})`,
@@ -7144,7 +7163,7 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             // Restore deducted materials when moving non-completed order to trash
             if (ord.status !== 'Completed' && Array.isArray(ord.materialsUsed)) {
                 ord.materialsUsed.forEach(m => {
-                    const inv = appState.inventory.find(i => i.id === m.invId);
+                    const inv = findInventoryForMaterial(m);
                     if (inv) {
                         const before = Number(inv.stock);
                         const returnedQty = materialQtyForCurrentStock(m, inv);
@@ -11470,13 +11489,13 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
             const idx = (appState.trash || []).findIndex(t => t.id === trashId);
             if (idx === -1) return;
             const candidate=appState.trash[idx];
-            if(candidate.type==='Order' && candidate.data?.status!=='Completed' && !confirmInventoryShortages((candidate.data?.materialsUsed||[]).map(m=>{const inv=appState.inventory.find(i=>i.id===m.invId);return {...m,qty:inv?materialQtyForCurrentStock(m,inv):m.qty};}),[])) return;
+            if(candidate.type==='Order' && candidate.data?.status!=='Completed' && !confirmInventoryShortages(orderMaterialStockChanges([], candidate.data?.materialsUsed || []))) return;
             const item = appState.trash.splice(idx, 1)[0];
             if (item.type === 'Order' && item.data) {
                 appState.orders.unshift(item.data);
                 if (item.data.status !== 'Completed' && Array.isArray(item.data.materialsUsed)) {
                     item.data.materialsUsed.forEach(m => {
-                        const inv = appState.inventory.find(i => i.id === m.invId);
+                        const inv = findInventoryForMaterial(m);
                         if (inv) {
                             const before=Number(inv.stock);
                             const appliedQty = materialQtyForCurrentStock(m, inv);
@@ -11718,13 +11737,47 @@ body.mobile-mode #app-wrapper:has(#sidebar.drawer-open) #mobile-floating-add {di
         function inventoryCommitted(item){
             return (appState.orders||[]).filter(o=>!o.archivedAt&&hasProductionDeadlineStatus(o)).reduce((n,o)=>n+(o.materialsUsed||[]).filter(m=>m.invId===item.id).reduce((a,m)=>a+Math.max(0,materialQtyForCurrentStock(m,item)),0),0);
         }
-        function confirmInventoryShortages(newRows,oldRows){
-            const delta=new Map();
-            for(const m of oldRows){const inv=appState.inventory.find(i=>i.id===m.invId);if(inv)delta.set(inv.id,(delta.get(inv.id)||0)-materialQtyForCurrentStock(m,inv));}
-            for(const m of newRows){delta.set(m.invId,(delta.get(m.invId)||0)+studioNumber(m.qty));}
-            const warnings=[];
-            for(const [id,qty] of delta){const inv=appState.inventory.find(i=>i.id===id);if(!inv||qty<=1e-9)continue;const after=studioNumber(inv.stock)-qty;if(after< -1e-9) warnings.push(`${inv.name}: ${materialAmountLabel(inv.stock)} → ${materialAmountLabel(after)} ${inv.unit||'units'}`);}
-            return !warnings.length||confirm('Insufficient available stock:\n'+warnings.join('\n')+'\n\nContinue and record a stock deficit? Cancel to adjust the order or restock first.');
+        function orderMaterialStockChanges(previous, next) {
+            const changes = new Map();
+            function add(row, sign) {
+                const inv = findInventoryForMaterial(row);
+                const key = inv?.id || row.invId || normalizeLinkText(row.name);
+                if (!changes.has(key)) changes.set(key, { inv, name: inv?.name || row.name, delta: 0 });
+                changes.get(key).delta += sign * materialQtyForCurrentStock(row, inv);
+            }
+            previous.forEach(row => add(row, 1));
+            next.forEach(row => add(row, -1));
+            for (const change of changes.values()) {
+                change.delta = Number(change.delta.toFixed(5));
+                change.before = Number(change.inv?.stock || 0);
+                change.after = Number((change.before + change.delta).toFixed(5));
+            }
+            return [...changes.values()].filter(change => change.delta !== 0);
+        }
+
+        function confirmInventoryShortages(changes) {
+            const missing = changes.find(change => !change.inv);
+            if (missing) {
+                alert(`Restore "${missing.name}" in Inventory before changing the quantity reserved for this order.`);
+                return false;
+            }
+            const warnings = changes.filter(change => change.delta < 0 && change.after < 0)
+                .map(({ inv, before, after }) => `${inv.name}: ${materialAmountLabel(before)} → ${materialAmountLabel(after)} ${inv.unit || 'units'}`);
+            return !warnings.length || confirm('Insufficient available stock:\n'+warnings.join('\n')+'\n\nContinue and record a stock deficit? Cancel to adjust the order or restock first.');
+        }
+
+        function applyOrderMaterialStockChanges(order, changes, editing) {
+            const orderNo = formatOrderNo(order);
+            for (const { inv, delta, before, after } of changes) {
+                inv.stock = after;
+                recordInventoryMovement(inv, editing ? 'Order Edited' : 'Order Material Used', delta, before, after, {
+                    orderId: order.id, orderNo, customer: order.customer,
+                    note: editing ? 'Net material change after editing order' : ''
+                });
+                const action = delta > 0 ? 'Returned' : 'Deducted';
+                logActivity('Inventory', `${action} ${materialAmountLabel(Math.abs(delta))} ${inv.unit} of ${inv.name}`,
+                    `Stock: ${materialAmountLabel(before)} → ${materialAmountLabel(after)} ${inv.unit} (${orderNo}: ${order.customer})`);
+            }
         }
         function inventoryUsageStats(item,days=30){
             const end=todayLocalStockDate(),start=new Date(end+'T00:00:00');start.setDate(start.getDate()-days+1);const from=inkaLocalYMD(start);
